@@ -46,12 +46,14 @@ try {
     }
 
     Write-Host "[3/3] Collecting installer artifacts into $OutputDir..." -ForegroundColor Cyan
+    $pkg = Get-Content -LiteralPath (Join-Path $projectRoot 'package.json') -Raw | ConvertFrom-Json
+    $version = $pkg.version
     $bundleRoot = Join-Path $projectRoot 'src-tauri\target\release\bundle'
     $collected = @()
 
     $nsisDir = Join-Path $bundleRoot 'nsis'
     if (Test-Path -LiteralPath $nsisDir) {
-        foreach ($item in (Get-ChildItem -LiteralPath $nsisDir -Filter '*.exe' -File)) {
+        foreach ($item in (Get-ChildItem -LiteralPath $nsisDir -Filter "*_${version}_*.exe" -File)) {
             $dest = Join-Path $OutputDir $item.Name
             Copy-Item -LiteralPath $item.FullName -Destination $dest -Force
             $collected += Get-Item -LiteralPath $dest
@@ -61,7 +63,7 @@ try {
     if ($Bundles -eq 'msi' -or $Bundles -eq 'all') {
         $msiDir = Join-Path $bundleRoot 'msi'
         if (Test-Path -LiteralPath $msiDir) {
-            foreach ($item in (Get-ChildItem -LiteralPath $msiDir -Filter '*.msi' -File)) {
+            foreach ($item in (Get-ChildItem -LiteralPath $msiDir -Filter "*_${version}_*.msi" -File)) {
                 $dest = Join-Path $OutputDir $item.Name
                 Copy-Item -LiteralPath $item.FullName -Destination $dest -Force
                 $collected += Get-Item -LiteralPath $dest
@@ -72,8 +74,7 @@ try {
     if ($IncludePortable) {
         $exePath = Join-Path $projectRoot 'src-tauri\target\release\vellum.exe'
         if (Test-Path -LiteralPath $exePath) {
-            $pkg = Get-Content -LiteralPath (Join-Path $projectRoot 'package.json') -Raw | ConvertFrom-Json
-            $portableName = "Vellum_$($pkg.version)_x64-portable.exe"
+            $portableName = "Vellum_${version}_x64-portable.exe"
             $dest = Join-Path $OutputDir $portableName
             Copy-Item -LiteralPath $exePath -Destination $dest -Force
             $collected += Get-Item -LiteralPath $dest
