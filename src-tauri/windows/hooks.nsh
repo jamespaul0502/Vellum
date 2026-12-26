@@ -2,6 +2,10 @@
 ; Provides seamless auto-overwrite installation, process termination before overwrite/uninstall,
 ; automatic HKCU Explorer context-menu synchronization, and zero-residue uninstallation.
 
+!ifndef MUI_UNICON
+  !define MUI_UNICON "${TAURIDIR}\icons\icon.ico"
+!endif
+
 !macro _VELLUM_STOP_RUNNING
   DetailPrint "Checking for running ${MAINBINARYNAME}.exe instances..."
   nsExec::ExecToStack 'taskkill /F /IM "${MAINBINARYNAME}.exe" /T'

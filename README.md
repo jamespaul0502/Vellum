@@ -53,56 +53,62 @@
 
 ```text
 D:\Project\vellum
-├── index.html                        # 前端入口 HTML
-├── package.json                      # 依赖与 npm/pnpm 脚本
-├── vite.config.ts                    # Vite 构建与异步分包配置 (katex / mermaid / tiptap)
-├── vitest.config.ts                  # Vitest 单元测试配置
+├── package.json                      # 根工作区配置与统一脚本代理（含 @tauri-apps/cli）
+├── pnpm-workspace.yaml               # pnpm Workspace 配置（关联 frontend 子包）
+├── build-installer.bat               # 双击一键打包 Windows 安装程序入口
 ├── scripts/
+│   ├── package-installer.ps1         # 一键类型检查、Tauri 打包与安装包归集脚本
 │   └── tauri-with-msvc.ps1           # 自动导入 VS 2022 MSVC (vcvars64.bat) 的构建包装脚本
-├── src/
-│   ├── main.ts                       # Vue 入口
-│   ├── App.vue                       # 主工作区集成（快捷键、IPC、事件与浮层协调）
-│   ├── types/vellum.ts               # 前后端共享 TypeScript 类型契约
-│   ├── assets/
-│   │   ├── apple-tokens.css          # Apple Design Unified 设计 Token 与毛玻璃样式
-│   │   └── reader-themes.css         # 4 套阅读主题、排版、代码高亮与打印样式
-│   ├── services/
-│   │   ├── tauriApi.ts               # Tauri v2 IPC / Dialog / Window / Event 强类型封装
-│   │   ├── markdownRenderer.ts       # 高速 Markdown 渲染、Frontmatter/Callout/TOC 与懒加载水合
-│   │   └── exporter.ts               # 独立 HTML 打包导出与打印/PDF 触发
-│   ├── utils/
-│   │   └── frontmatter.ts            # YAML Frontmatter 无损分离/拼回工具
-│   ├── composables/
-│   │   ├── useSettings.ts            # 主题与排版设置持久化与 CSS 变量同步
-│   │   ├── useTabs.ts                # 多标签页、文件树、热重载与关闭守卫状态机
-│   │   └── useContextMenu.ts         # 6 场景右键菜单构建与视口防溢出定位
-│   └── components/
-│       ├── TitleBar.vue              # 无边框 Liquid Glass 集成顶栏与窗口控制
-│       ├── Sidebar.vue               # TOC 大纲与目录文件树双视图边栏
-│       ├── MarkdownReader.vue        # 阅读视图、进度条、Frontmatter 卡片与交互
-│       ├── MarkdownEditor.vue        # 按需懒加载 Tiptap WYSIWYG 编辑器
-│       ├── ContextMenu.vue           # 应用内毛玻璃右键菜单组件
-│       ├── ImageLightbox.vue         # 图片缩放/平移灯箱
-│       ├── FindBar.vue               # Ctrl+F 文档内实时搜索条
-│       ├── EmptyState.vue            # 空状态欢迎页与最近打开列表
-│       ├── SettingsModal.vue         # 外观排版与 Windows 系统集成设置面板
-│       ├── UnsavedModal.vue          # 未保存文档关闭确认弹窗
-│       └── ExternalChangeBanner.vue  # 外部文件冲突非阻塞提示条
-├── src-tauri/
-│   ├── Cargo.toml                    # Rust 依赖配置
-│   ├── tauri.conf.json               # 窗口无边框、Asset Protocol、文件关联与打包配置
-│   ├── capabilities/default.json     # Tauri v2 权限声明
-│   ├── icons/                        # Windows 应用图标
-│   └── src/
-│       ├── main.rs / lib.rs          # 应用入口、单实例插件与命令注册
-│       ├── commands/files.rs         # 文件原子读写、目录扫描、相对路径解析、HTML 导出
-│       ├── watcher.rs                # notify 文件监听、防抖与自身写入过滤
-│       └── win_registry.rs           # HKCU 右键菜单与 ProgID 注册/卸载模块
-└── tests/
-    ├── markdownRenderer.spec.ts      # 阅读渲染、GFM/Callout/XSS/TOC/懒加载单测
-    ├── editorRoundtrip.spec.ts       # Frontmatter 与 WYSIWYG 往返序列化单测
-    ├── contextMenu.spec.ts           # 右键菜单边界定位与 6 场景组装单测
-    └── tabs.spec.ts                  # 多标签页去重、脏状态、热重载与冲突单测
+├── frontend/                         # 前端子包（@vellum/frontend，构建输出至 frontend/dist）
+│   ├── package.json                  # 前端依赖与 dev/build/typecheck/test 脚本
+│   ├── index.html                    # 前端入口 HTML
+│   ├── tsconfig.json                 # TypeScript 编译配置
+│   ├── vite.config.ts                # Vite 构建与异步分包配置 (katex / mermaid / tiptap)
+│   ├── vitest.config.ts              # Vitest 单元测试配置
+│   ├── src/
+│   │   ├── main.ts                   # Vue 入口
+│   │   ├── App.vue                   # 主工作区集成（快捷键、IPC、事件与浮层协调）
+│   │   ├── types/vellum.ts           # 前后端共享 TypeScript 类型契约
+│   │   ├── assets/
+│   │   │   ├── apple-tokens.css      # Apple Design Unified 设计 Token 与毛玻璃样式
+│   │   │   └── reader-themes.css     # 4 套阅读主题、排版、代码高亮与打印样式
+│   │   ├── services/
+│   │   │   ├── tauriApi.ts           # Tauri v2 IPC / Dialog / Window / Event 强类型封装
+│   │   │   ├── markdownRenderer.ts   # 高速 Markdown 渲染、Frontmatter/Callout/TOC 与懒加载水合
+│   │   │   └── exporter.ts           # 独立 HTML 打包导出与打印/PDF 触发
+│   │   ├── utils/
+│   │   │   └── frontmatter.ts        # YAML Frontmatter 无损分离/拼回工具
+│   │   ├── composables/
+│   │   │   ├── useSettings.ts        # 主题与排版设置持久化与 CSS 变量同步
+│   │   │   ├── useTabs.ts            # 多标签页、文件树、热重载与关闭守卫状态机
+│   │   │   └── useContextMenu.ts     # 6 场景右键菜单构建与视口防溢出定位
+│   │   └── components/
+│   │       ├── TitleBar.vue          # 无边框 Liquid Glass 集成顶栏与窗口控制
+│   │       ├── Sidebar.vue           # TOC 大纲与目录文件树双视图边栏
+│   │       ├── MarkdownReader.vue    # 阅读视图、进度条、Frontmatter 卡片与交互
+│   │       ├── MarkdownEditor.vue    # 按需懒加载 Tiptap WYSIWYG 编辑器
+│   │       ├── ContextMenu.vue       # 应用内毛玻璃右键菜单组件
+│   │       ├── ImageLightbox.vue     # 图片缩放/平移灯箱
+│   │       ├── FindBar.vue           # Ctrl+F 文档内实时搜索条
+│   │       ├── EmptyState.vue        # 空状态欢迎页与最近打开列表
+│   │       ├── SettingsModal.vue     # 外观排版与 Windows 系统集成设置面板
+│   │       ├── UnsavedModal.vue      # 未保存文档关闭确认弹窗
+│   │       └── ExternalChangeBanner.vue # 外部文件冲突非阻塞提示条
+│   └── tests/
+│       ├── markdownRenderer.spec.ts  # 阅读渲染、GFM/Callout/XSS/TOC/懒加载单测
+│       ├── editorRoundtrip.spec.ts   # Frontmatter 与 WYSIWYG 往返序列化单测
+│       ├── contextMenu.spec.ts       # 右键菜单边界定位与 6 场景组装单测
+│       └── tabs.spec.ts              # 多标签页去重、脏状态、热重载与冲突单测
+└── src-tauri/
+    ├── Cargo.toml                    # Rust 依赖配置
+    ├── tauri.conf.json               # 窗口无边框、Asset Protocol、文件关联与打包配置
+    ├── capabilities/default.json     # Tauri v2 权限声明
+    ├── icons/                        # Windows 应用图标
+    └── src/
+        ├── main.rs / lib.rs          # 应用入口、单实例插件与命令注册
+        ├── commands/files.rs         # 文件原子读写、目录扫描、相对路径解析、HTML 导出
+        ├── watcher.rs                # notify 文件监听、防抖与自身写入过滤
+        └── win_registry.rs           # HKCU 右键菜单与 ProgID 注册/卸载模块
 ```
 
 ---
@@ -118,6 +124,8 @@ D:\Project\vellum
 
 ### 安装依赖
 
+仓库使用 **pnpm workspace** 管理根脚本（Tauri CLI）与 `frontend/` 前端子包，在项目根目录执行一次安装即可链接全部依赖：
+
 ```powershell
 pnpm install
 ```
@@ -127,7 +135,7 @@ pnpm install
 如果终端未预载 Visual Studio 开发者环境，请通过内置脚本 `.\scripts\tauri-with-msvc.ps1` 自动导入 `vcvars64.bat`：
 
 ```powershell
-# 仅启动前端开发服务器（浏览器预览）
+# 仅启动前端开发服务器（自动代理至 frontend/ 子包，浏览器预览）
 pnpm dev
 
 # 启动完整 Tauri 桌面开发窗口（自动加载 MSVC 工具链）
@@ -208,7 +216,7 @@ pnpm typecheck
 # 运行全部前端 Vitest 单元测试
 pnpm test
 
-# 验证前端生产构建与懒加载分包
+# 验证前端生产构建与懒加载分包（输出至 frontend/dist）
 pnpm build
 
 # 运行 Rust 后端单元测试（通过 MSVC 包装脚本）

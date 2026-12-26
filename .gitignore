@@ -1,9 +1,12 @@
 # Dependencies
 node_modules/
+frontend/node_modules/
 
 # Frontend build output
 dist/
 dist-ssr/
+frontend/dist/
+frontend/dist-ssr/
 
 # Rust / Tauri build artifacts
 src-tauri/target/
