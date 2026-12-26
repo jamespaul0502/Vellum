@@ -1,0 +1,206 @@
+# Vellum
+
+**Vellum** 是一款基于 **Tauri v2 + Vue 3 + TypeScript + Tailwind CSS v4** 构建的 Windows 轻量、秒开桌面 Markdown 阅读与编辑客户端。
+
+它采用 Apple 极简克制设计语言（无原生菜单栏 + 自定义 Liquid Glass 毛玻璃集成顶栏），默认以**锁定阅读态**极速打开本地 `.md` 文档防止误改，并在需要时按 `Ctrl+E` 按需懒加载**类 Typora 所见即所得（WYSIWYG）即时渲染编辑器**。
+
+---
+
+## 核心特性
+
+- **极速秒开 & 默认锁定阅读态**
+  - 冷启动仅加载高速 `markdown-it` 阅读渲染管线；**KaTeX**、**Mermaid** 与 **Tiptap WYSIWYG 编辑器**全部按需动态懒加载，避免不必要的主包开销。
+  - 默认只读防误改，支持一键或 `Ctrl+E` 切换至类 Typora 即时渲染编辑。
+- **Apple 极简视觉与 4 套主题**
+  - 无原生菜单栏与标题栏，自定义 Liquid Glass 集成顶栏（支持拖拽移动、双击最大化、多标签页与常用排版操作）。
+  - 内置 **跟随系统（System）**、**浅色（Light）**、**深色（Dark）**、**护眼羊皮纸（Sepia）** 四套主题，支持字号、行高、正文最大宽度与字体族调节及专注阅读模式（`F11`）。
+- **完整 Markdown 阅读能力**
+  - 支持 GFM 表格、任务列表、删除线、自动链接、脚注、YAML Frontmatter 属性卡片、GitHub/Obsidian Callout（`[!NOTE]` / `[!TIP]` / `[!IMPORTANT]` / `[!WARNING]` / `[!CAUTION]`）。
+  - 代码块自动语法高亮（`highlight.js`）、行号、语言角标与一键复制。
+  - 按需渲染 LaTeX 数学公式（KaTeX）与 Mermaid 图表（自动适配明暗主题）。
+  - 本地相对路径图片安全加载（Tauri Asset Protocol）、内置可缩放平移图片灯箱、相对 `.md` 链接内部跳转、`DOMPurify` XSS 净化。
+- **类 Typora WYSIWYG 编辑与无损保存**
+  - 基于 Tiptap v2 + `tiptap-markdown`，支持即时输入转换（标题、列表、任务复选框、代码块、表格等）与浮动选区格式气泡工具条。
+  - 独立保护 YAML Frontmatter（折叠可编辑，保存时原样无损拼回头部，兼容 LF / CRLF）。
+  - Rust 后端采用**同目录临时文件 + 原子替换**写盘，防止异常中断损坏原文件。
+- **多标签页、大纲与实时热重载**
+  - 支持多标签页去重打开、滚动位置记忆、未保存关闭三态确认框、拖拽文件/文件夹打开。
+  - 可折叠双视图侧边栏：章节大纲（TOC ScrollSpy 高亮 + 过滤）与目录 `.md` 文件树（自动过滤 `.git` / `node_modules` / `target` 等目录）。
+  - 基于 `notify` 的防抖文件监听：阅读态外部修改自动热重载；编辑态存在未保存改动时弹出非阻塞冲突横幅，绝不覆写用户草稿。
+- **全场景应用内右键菜单**
+  - 屏蔽 WebView 原生菜单，根据右键对象自动呈现 6 种场景菜单：**选中文本**、**代码块**、**图片**、**正文空白处**、**标签页**、**文件树节点**。
+- **Windows 原生系统集成与导出**
+  - 单实例防多开：双击或右键打开新 `.md` 时复用已有窗口并新增标签页。
+  - 设置页一键注册/卸载 **Windows 资源管理器右键菜单**（`.md`/`.markdown` 文件 + 文件夹 + 文件夹空白处），以及注册 `.md` `ProgID` 快捷关联双击打开。
+  - 支持 `Ctrl+F` 文档内实时搜索高亮、导出单文件独立 HTML 与打印 / 另存为 PDF。
+
+---
+
+## 技术栈
+
+| 层级 | 技术选型 |
+| :--- | :--- |
+| 桌面框架 & 后端 | Tauri v2, Rust (`notify`, `winreg`, `tauri-plugin-single-instance`, `tauri-plugin-dialog`, `tauri-plugin-opener`) |
+| 前端框架 | Vue 3 (`<script setup>`), TypeScript 5, Vite 6, Tailwind CSS v4 |
+| 阅读引擎 | `markdown-it`, `markdown-it-footnote`, `markdown-it-task-lists`, `markdown-it-anchor`, `highlight.js`, `dompurify`, `katex` (lazy), `mermaid` (lazy) |
+| WYSIWYG 编辑 | `@tiptap/vue-3`, `@tiptap/starter-kit`, `@tiptap/extension-table`, `@tiptap/extension-task-list`, `@tiptap/extension-link`, `@tiptap/extension-image`, `tiptap-markdown` (lazy) |
+| 图标与工具 | `lucide-vue-next`, `@vueuse/core`, `motion-v` |
+| 测试 | Vitest, `@vue/test-utils`, `jsdom`, Rust `cargo test` |
+
+---
+
+## 目录结构
+
+```text
+D:\Project\vellum
+├── index.html                        # 前端入口 HTML
+├── package.json                      # 依赖与 npm/pnpm 脚本
+├── vite.config.ts                    # Vite 构建与异步分包配置 (katex / mermaid / tiptap)
+├── vitest.config.ts                  # Vitest 单元测试配置
+├── scripts/
+│   └── tauri-with-msvc.ps1           # 自动导入 VS 2022 MSVC (vcvars64.bat) 的构建包装脚本
+├── src/
+│   ├── main.ts                       # Vue 入口
+│   ├── App.vue                       # 主工作区集成（快捷键、IPC、事件与浮层协调）
+│   ├── types/vellum.ts               # 前后端共享 TypeScript 类型契约
+│   ├── assets/
+│   │   ├── apple-tokens.css          # Apple Design Unified 设计 Token 与毛玻璃样式
+│   │   └── reader-themes.css         # 4 套阅读主题、排版、代码高亮与打印样式
+│   ├── services/
+│   │   ├── tauriApi.ts               # Tauri v2 IPC / Dialog / Window / Event 强类型封装
+│   │   ├── markdownRenderer.ts       # 高速 Markdown 渲染、Frontmatter/Callout/TOC 与懒加载水合
+│   │   └── exporter.ts               # 独立 HTML 打包导出与打印/PDF 触发
+│   ├── utils/
+│   │   └── frontmatter.ts            # YAML Frontmatter 无损分离/拼回工具
+│   ├── composables/
+│   │   ├── useSettings.ts            # 主题与排版设置持久化与 CSS 变量同步
+│   │   ├── useTabs.ts                # 多标签页、文件树、热重载与关闭守卫状态机
+│   │   └── useContextMenu.ts         # 6 场景右键菜单构建与视口防溢出定位
+│   └── components/
+│       ├── TitleBar.vue              # 无边框 Liquid Glass 集成顶栏与窗口控制
+│       ├── Sidebar.vue               # TOC 大纲与目录文件树双视图边栏
+│       ├── MarkdownReader.vue        # 阅读视图、进度条、Frontmatter 卡片与交互
+│       ├── MarkdownEditor.vue        # 按需懒加载 Tiptap WYSIWYG 编辑器
+│       ├── ContextMenu.vue           # 应用内毛玻璃右键菜单组件
+│       ├── ImageLightbox.vue         # 图片缩放/平移灯箱
+│       ├── FindBar.vue               # Ctrl+F 文档内实时搜索条
+│       ├── EmptyState.vue            # 空状态欢迎页与最近打开列表
+│       ├── SettingsModal.vue         # 外观排版与 Windows 系统集成设置面板
+│       ├── UnsavedModal.vue          # 未保存文档关闭确认弹窗
+│       └── ExternalChangeBanner.vue  # 外部文件冲突非阻塞提示条
+├── src-tauri/
+│   ├── Cargo.toml                    # Rust 依赖配置
+│   ├── tauri.conf.json               # 窗口无边框、Asset Protocol、文件关联与打包配置
+│   ├── capabilities/default.json     # Tauri v2 权限声明
+│   ├── icons/                        # Windows 应用图标
+│   └── src/
+│       ├── main.rs / lib.rs          # 应用入口、单实例插件与命令注册
+│       ├── commands/files.rs         # 文件原子读写、目录扫描、相对路径解析、HTML 导出
+│       ├── watcher.rs                # notify 文件监听、防抖与自身写入过滤
+│       └── win_registry.rs           # HKCU 右键菜单与 ProgID 注册/卸载模块
+└── tests/
+    ├── markdownRenderer.spec.ts      # 阅读渲染、GFM/Callout/XSS/TOC/懒加载单测
+    ├── editorRoundtrip.spec.ts       # Frontmatter 与 WYSIWYG 往返序列化单测
+    ├── contextMenu.spec.ts           # 右键菜单边界定位与 6 场景组装单测
+    └── tabs.spec.ts                  # 多标签页去重、脏状态、热重载与冲突单测
+```
+
+---
+
+## 开发与构建指南
+
+### 前置环境
+
+- **Node.js** `>= 20` 与 **pnpm**
+- **Rust** (`x86_64-pc-windows-msvc`)
+- **Visual Studio 2022 C++ Build Tools** 与 **Windows 10/11 SDK**
+- **Microsoft Edge WebView2 Runtime**（Windows 10/11 通常已预装）
+
+### 安装依赖
+
+```powershell
+pnpm install
+```
+
+### 启动开发模式
+
+如果终端未预载 Visual Studio 开发者环境，请通过内置脚本 `.\scripts\tauri-with-msvc.ps1` 自动导入 `vcvars64.bat`：
+
+```powershell
+# 仅启动前端开发服务器（浏览器预览）
+pnpm dev
+
+# 启动完整 Tauri 桌面开发窗口（自动加载 MSVC 工具链）
+.\scripts\tauri-with-msvc.ps1 pnpm tauri dev
+```
+
+### 构建生产版本与 Windows 安装包
+
+```powershell
+# 仅构建前端资源
+pnpm build
+
+# 构建 Windows 原生可执行文件与安装包 (NSIS / MSI)
+.\scripts\tauri-with-msvc.ps1 pnpm tauri build
+```
+
+构建完成后，主要产物位于：
+- 独立可执行文件：`src-tauri/target/release/vellum.exe`
+- Windows 安装包：`src-tauri/target/release/bundle/nsis/` 与 `src-tauri/target/release/bundle/msi/`
+
+---
+
+## Windows 右键菜单与 `.md` 双击关联指南
+
+Vellum 的所有 Windows 集成均写入**当前用户级注册表**（`HKCU\Software\Classes`），**无需管理员权限（无 UAC 弹窗）**，卸载时仅清理 Vellum 自身写入的键项，不会破坏系统其他应用配置。
+
+### 1. 注册 / 卸载资源管理器右键菜单
+
+1. 启动 Vellum，点击右上角齿轮图标（或按 `Ctrl+,`）打开 **设置**。
+2. 切换到 **Windows 系统集成** 标签页。
+3. 点击 **一键注册 Windows 右键菜单**，将自动注册：
+   - `.md` / `.markdown` 文件右键：**使用 Vellum 打开**
+   - 文件夹与文件夹空白处右键：**使用 Vellum 打开目录**
+   - `Vellum.Markdown` ProgID 与 `OpenWithProgids` 关联项
+4. 如需移除，随时在同一页面点击 **卸载右键菜单** 即可彻底清理。
+
+### 2. 设置双击 `.md` 默认使用 Vellum 打开
+
+1. 完成上述注册后，在 **Windows 系统集成** 页面点击 **打开 Windows 默认应用设置**（将拉起系统 `ms-settings:defaultapps`）。
+2. 搜索 `.md`（或 `.markdown`），选择 **Vellum** 作为默认应用。
+3. 之后双击任意本地 `.md` 文件即可秒开，再次双击其他 `.md` 文件将自动在已有 Vellum 窗口中以新标签页打开。
+
+---
+
+## 常用快捷键
+
+| 快捷键 | 功能 |
+| :--- | :--- |
+| `Ctrl+O` | 打开 Markdown 文件 |
+| `Ctrl+Shift+O` | 打开文件夹目录树 |
+| `Ctrl+E` | 切换阅读态 / WYSIWYG 编辑态 |
+| `Ctrl+S` | 保存当前文档（原子写盘） |
+| `Ctrl+F` | 文档内搜索与高亮跳转 |
+| `Ctrl+W` | 关闭当前标签页（未保存时弹出确认） |
+| `Ctrl+\` | 展开 / 收起左侧边栏 |
+| `Ctrl+,` | 打开设置面板 |
+| `F11` | 切换专注阅读模式 |
+| `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | 放大 / 缩小 / 重置正文字号 |
+
+---
+
+## 测试与质量校验
+
+```powershell
+# TypeScript 与 Vue SFC 类型检查
+pnpm typecheck
+
+# 运行全部前端 Vitest 单元测试
+pnpm test
+
+# 验证前端生产构建与懒加载分包
+pnpm build
+
+# 运行 Rust 后端单元测试（通过 MSVC 包装脚本）
+.\scripts\tauri-with-msvc.ps1 cargo test --manifest-path src-tauri/Cargo.toml
+```

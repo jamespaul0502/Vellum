@@ -1,0 +1,855 @@
+/* ==========================================================================
+   Vellum Themes: Light / Dark / Sepia / System
+   ========================================================================== */
+
+:root,
+[data-resolved-theme="light"],
+[data-theme="light"] {
+  color-scheme: light;
+
+  --vellum-bg: #ffffff;
+  --vellum-surface: #f5f5f7;
+  --vellum-surface-elevated: #ffffff;
+  --vellum-surface-hover: rgba(29, 29, 31, 0.055);
+  --vellum-surface-active: rgba(29, 29, 31, 0.09);
+
+  --vellum-glass-bg: rgba(248, 248, 250, 0.78);
+  --vellum-glass-elevated-bg: rgba(255, 255, 255, 0.86);
+  --vellum-glass-border: rgba(29, 29, 31, 0.09);
+  --vellum-glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.11), 0 2px 8px rgba(0, 0, 0, 0.05);
+
+  --vellum-ink: #1d1d1f;
+  --vellum-ink-secondary: #6e6e73;
+  --vellum-ink-muted: #86868b;
+
+  --vellum-border: rgba(29, 29, 31, 0.1);
+  --vellum-border-subtle: rgba(29, 29, 31, 0.06);
+
+  --vellum-accent: #0066cc;
+  --vellum-accent-hover: #0055b3;
+  --vellum-accent-soft: rgba(0, 102, 204, 0.11);
+
+  --vellum-code-bg: #f5f5f7;
+  --vellum-code-header-bg: #ececef;
+  --vellum-code-border: rgba(29, 29, 31, 0.08);
+  --vellum-code-ink: #1d1d1f;
+  --vellum-inline-code-bg: rgba(29, 29, 31, 0.06);
+  --vellum-inline-code-ink: #b8336a;
+
+  --vellum-blockquote-bg: #f8f8fa;
+  --vellum-blockquote-border: #d2d2d7;
+  --vellum-table-header-bg: #f5f5f7;
+  --vellum-table-stripe-bg: rgba(29, 29, 31, 0.02);
+
+  --vellum-selection-bg: rgba(0, 102, 204, 0.18);
+  --vellum-find-hit-bg: rgba(255, 204, 0, 0.38);
+  --vellum-find-hit-active-bg: rgba(255, 149, 0, 0.72);
+  --vellum-scrollbar: rgba(29, 29, 31, 0.2);
+  --vellum-scrollbar-hover: rgba(29, 29, 31, 0.36);
+
+  /* Syntax Highlight Tokens (Light) */
+  --hljs-comment: #6e6e73;
+  --hljs-keyword: #9b2393;
+  --hljs-string: #c41a16;
+  --hljs-number: #1c00cf;
+  --hljs-title: #0066cc;
+  --hljs-attr: #643820;
+  --hljs-built-in: #326d74;
+  --hljs-meta: #5b269a;
+  --hljs-addition-bg: rgba(52, 199, 89, 0.14);
+  --hljs-deletion-bg: rgba(255, 59, 48, 0.14);
+}
+
+[data-resolved-theme="dark"],
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --vellum-bg: #141416;
+  --vellum-surface: #1d1d1f;
+  --vellum-surface-elevated: #252528;
+  --vellum-surface-hover: rgba(245, 245, 247, 0.075);
+  --vellum-surface-active: rgba(245, 245, 247, 0.13);
+
+  --vellum-glass-bg: rgba(24, 24, 27, 0.78);
+  --vellum-glass-elevated-bg: rgba(34, 34, 38, 0.86);
+  --vellum-glass-border: rgba(255, 255, 255, 0.1);
+  --vellum-glass-shadow: 0 16px 44px rgba(0, 0, 0, 0.5), 0 2px 10px rgba(0, 0, 0, 0.28);
+
+  --vellum-ink: #f5f5f7;
+  --vellum-ink-secondary: #a1a1a6;
+  --vellum-ink-muted: #7e7e85;
+
+  --vellum-border: rgba(255, 255, 255, 0.1);
+  --vellum-border-subtle: rgba(255, 255, 255, 0.06);
+
+  --vellum-accent: #2997ff;
+  --vellum-accent-hover: #5ac8fa;
+  --vellum-accent-soft: rgba(41, 151, 255, 0.16);
+
+  --vellum-code-bg: #1c1c1f;
+  --vellum-code-header-bg: #232327;
+  --vellum-code-border: rgba(255, 255, 255, 0.09);
+  --vellum-code-ink: #ebebf0;
+  --vellum-inline-code-bg: rgba(255, 255, 255, 0.09);
+  --vellum-inline-code-ink: #ff7ab2;
+
+  --vellum-blockquote-bg: rgba(255, 255, 255, 0.03);
+  --vellum-blockquote-border: rgba(255, 255, 255, 0.2);
+  --vellum-table-header-bg: #1f1f23;
+  --vellum-table-stripe-bg: rgba(255, 255, 255, 0.025);
+
+  --vellum-selection-bg: rgba(41, 151, 255, 0.28);
+  --vellum-find-hit-bg: rgba(255, 214, 10, 0.34);
+  --vellum-find-hit-active-bg: rgba(255, 159, 10, 0.78);
+  --vellum-scrollbar: rgba(245, 245, 247, 0.2);
+  --vellum-scrollbar-hover: rgba(245, 245, 247, 0.36);
+
+  /* Syntax Highlight Tokens (Dark) */
+  --hljs-comment: #86868b;
+  --hljs-keyword: #fc5fa3;
+  --hljs-string: #fc6a5d;
+  --hljs-number: #d0bf69;
+  --hljs-title: #5dd8ff;
+  --hljs-attr: #a167e6;
+  --hljs-built-in: #67b7a4;
+  --hljs-meta: #fd8f3f;
+  --hljs-addition-bg: rgba(48, 209, 88, 0.16);
+  --hljs-deletion-bg: rgba(255, 69, 58, 0.16);
+}
+
+[data-resolved-theme="sepia"],
+[data-theme="sepia"] {
+  color-scheme: light;
+
+  --vellum-bg: #f7f2e7;
+  --vellum-surface: #efe8d8;
+  --vellum-surface-elevated: #faf6ed;
+  --vellum-surface-hover: rgba(43, 37, 32, 0.06);
+  --vellum-surface-active: rgba(43, 37, 32, 0.1);
+
+  --vellum-glass-bg: rgba(243, 236, 222, 0.84);
+  --vellum-glass-elevated-bg: rgba(250, 246, 237, 0.92);
+  --vellum-glass-border: rgba(94, 72, 48, 0.14);
+  --vellum-glass-shadow: 0 12px 36px rgba(58, 43, 26, 0.12), 0 2px 8px rgba(58, 43, 26, 0.06);
+
+  --vellum-ink: #2b2520;
+  --vellum-ink-secondary: #685d52;
+  --vellum-ink-muted: #8a7e71;
+
+  --vellum-border: rgba(94, 72, 48, 0.14);
+  --vellum-border-subtle: rgba(94, 72, 48, 0.08);
+
+  --vellum-accent: #8c5a2b;
+  --vellum-accent-hover: #704620;
+  --vellum-accent-soft: rgba(140, 90, 43, 0.13);
+
+  --vellum-code-bg: #efe8d8;
+  --vellum-code-header-bg: #e6ddc9;
+  --vellum-code-border: rgba(94, 72, 48, 0.13);
+  --vellum-code-ink: #2b2520;
+  --vellum-inline-code-bg: rgba(94, 72, 48, 0.09);
+  --vellum-inline-code-ink: #8c3d2b;
+
+  --vellum-blockquote-bg: rgba(140, 90, 43, 0.05);
+  --vellum-blockquote-border: #c5b398;
+  --vellum-table-header-bg: #ede5d4;
+  --vellum-table-stripe-bg: rgba(94, 72, 48, 0.03);
+
+  --vellum-selection-bg: rgba(140, 90, 43, 0.22);
+  --vellum-find-hit-bg: rgba(226, 173, 46, 0.36);
+  --vellum-find-hit-active-bg: rgba(212, 120, 26, 0.65);
+  --vellum-scrollbar: rgba(94, 72, 48, 0.24);
+  --vellum-scrollbar-hover: rgba(94, 72, 48, 0.42);
+
+  /* Syntax Highlight Tokens (Sepia) */
+  --hljs-comment: #8a7e71;
+  --hljs-keyword: #8b3a62;
+  --hljs-string: #9b3d26;
+  --hljs-number: #5b4b8a;
+  --hljs-title: #2f5d8a;
+  --hljs-attr: #7d4e24;
+  --hljs-built-in: #2f6b5f;
+  --hljs-meta: #6e4575;
+  --hljs-addition-bg: rgba(65, 145, 75, 0.14);
+  --hljs-deletion-bg: rgba(185, 60, 50, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"]:not([data-resolved-theme="light"]) {
+    color-scheme: dark;
+  }
+}
+
+::selection {
+  background: var(--vellum-selection-bg);
+}
+
+/* ==========================================================================
+   Vellum Prose Typography (Shared by Reader & Seamless with Editor)
+   ========================================================================== */
+
+.vellum-prose {
+  font-family: var(--vellum-font-family);
+  font-size: var(--vellum-font-size);
+  line-height: var(--vellum-line-height);
+  color: var(--vellum-ink);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  letter-spacing: -0.004em;
+}
+
+.vellum-prose > *:first-child {
+  margin-top: 0;
+}
+
+.vellum-prose > *:last-child {
+  margin-bottom: 0;
+}
+
+.vellum-prose h1,
+.vellum-prose h2,
+.vellum-prose h3,
+.vellum-prose h4,
+.vellum-prose h5,
+.vellum-prose h6 {
+  font-family: var(--font-display);
+  color: var(--vellum-ink);
+  font-weight: 600;
+  line-height: 1.25;
+  scroll-margin-top: 24px;
+}
+
+.vellum-prose h1 {
+  font-size: 2em;
+  letter-spacing: -0.025em;
+  margin-top: 0.4em;
+  margin-bottom: 0.75em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--vellum-border-subtle);
+}
+
+.vellum-prose h2 {
+  font-size: 1.5em;
+  letter-spacing: -0.02em;
+  margin-top: 1.8em;
+  margin-bottom: 0.65em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--vellum-border-subtle);
+}
+
+.vellum-prose h3 {
+  font-size: 1.24em;
+  letter-spacing: -0.014em;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+}
+
+.vellum-prose h4 {
+  font-size: 1.08em;
+  letter-spacing: -0.008em;
+  margin-top: 1.3em;
+  margin-bottom: 0.45em;
+}
+
+.vellum-prose h5,
+.vellum-prose h6 {
+  font-size: 0.96em;
+  margin-top: 1.2em;
+  margin-bottom: 0.4em;
+  color: var(--vellum-ink-secondary);
+}
+
+.vellum-prose p {
+  margin-top: 0;
+  margin-bottom: 1.05em;
+}
+
+.vellum-prose a {
+  color: var(--vellum-accent);
+  text-decoration: none;
+  text-underline-offset: 3px;
+  transition: color 140ms ease;
+}
+
+.vellum-prose a:hover {
+  color: var(--vellum-accent-hover);
+  text-decoration: underline;
+}
+
+.vellum-prose strong {
+  font-weight: 600;
+  color: var(--vellum-ink);
+}
+
+.vellum-prose del {
+  color: var(--vellum-ink-secondary);
+}
+
+.vellum-prose hr {
+  border: 0;
+  height: 1px;
+  background: var(--vellum-border);
+  margin: 2em 0;
+}
+
+.vellum-prose ul,
+.vellum-prose ol {
+  margin-top: 0;
+  margin-bottom: 1.05em;
+  padding-left: 1.6em;
+}
+
+.vellum-prose ul {
+  list-style-type: disc;
+}
+
+.vellum-prose ol {
+  list-style-type: decimal;
+}
+
+.vellum-prose li {
+  margin-bottom: 0.35em;
+}
+
+.vellum-prose li > ul,
+.vellum-prose li > ol {
+  margin-top: 0.35em;
+  margin-bottom: 0.35em;
+}
+
+/* Task Lists */
+.vellum-prose ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.2em;
+}
+
+.vellum-prose li.task-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55em;
+}
+
+.vellum-prose li.task-list-item input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 1.05em;
+  height: 1.05em;
+  margin-top: 0.3em;
+  border-radius: 5px;
+  border: 1.5px solid var(--vellum-ink-muted);
+  background: transparent;
+  position: relative;
+}
+
+.vellum-prose li.task-list-item input[type="checkbox"]:checked {
+  background: var(--vellum-accent);
+  border-color: var(--vellum-accent);
+}
+
+.vellum-prose li.task-list-item input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 0.28em;
+  top: 0.08em;
+  width: 0.32em;
+  height: 0.6em;
+  border: solid #ffffff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg);
+}
+
+/* Blockquotes */
+.vellum-prose blockquote {
+  margin: 1.2em 0;
+  padding: 0.75em 1.15em;
+  border-left: 3px solid var(--vellum-blockquote-border);
+  background: var(--vellum-blockquote-bg);
+  border-radius: 0 10px 10px 0;
+  color: var(--vellum-ink-secondary);
+}
+
+.vellum-prose blockquote > *:first-child {
+  margin-top: 0;
+}
+
+.vellum-prose blockquote > *:last-child {
+  margin-bottom: 0;
+}
+
+/* Inline Code */
+.vellum-prose :not(pre) > code {
+  font-family: var(--font-mono-reader);
+  font-size: 0.875em;
+  padding: 0.15em 0.42em;
+  border-radius: 6px;
+  background: var(--vellum-inline-code-bg);
+  color: var(--vellum-inline-code-ink);
+}
+
+/* Fenced Code Block Card */
+.vellum-code-block {
+  margin: 1.3em 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--vellum-code-border);
+  background: var(--vellum-code-bg);
+}
+
+.vellum-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: var(--vellum-code-header-bg);
+  border-bottom: 1px solid var(--vellum-code-border);
+  font-family: var(--font-text);
+  font-size: 12px;
+  user-select: none;
+}
+
+.vellum-code-lang {
+  font-family: var(--font-mono-reader);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--vellum-ink-secondary);
+}
+
+.vellum-code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--vellum-ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease;
+}
+
+.vellum-code-copy-btn:hover {
+  background: var(--vellum-surface-hover);
+  color: var(--vellum-ink);
+}
+
+.vellum-code-copy-btn:active {
+  transform: scale(0.96);
+}
+
+.vellum-code-copy-btn.is-copied {
+  color: var(--vellum-accent);
+  background: var(--vellum-accent-soft);
+}
+
+.vellum-code-body {
+  display: flex;
+  overflow-x: auto;
+  padding: 12px 0;
+  font-family: var(--font-mono-reader);
+  font-size: 0.875em;
+  line-height: 1.62;
+  color: var(--vellum-code-ink);
+}
+
+.vellum-code-gutter {
+  flex-shrink: 0;
+  padding: 0 12px 0 14px;
+  text-align: right;
+  user-select: none;
+  color: var(--vellum-ink-muted);
+  opacity: 0.65;
+  border-right: 1px solid var(--vellum-code-border);
+}
+
+.vellum-code-gutter span {
+  display: block;
+}
+
+.vellum-code-pre {
+  flex: 1;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  background: transparent !important;
+  overflow: visible;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.vellum-code-pre code {
+  font-family: inherit;
+  font-size: inherit;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  white-space: pre;
+}
+
+/* Highlight.js Semantic Token Styles */
+.hljs-comment,
+.hljs-quote {
+  color: var(--hljs-comment);
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst,
+.hljs-type {
+  color: var(--hljs-keyword);
+}
+
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp,
+.hljs-template-variable {
+  color: var(--hljs-string);
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-symbol {
+  color: var(--hljs-number);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-selector-id,
+.hljs-title.function_,
+.hljs-title.class_ {
+  color: var(--hljs-title);
+}
+
+.hljs-attribute,
+.hljs-attr,
+.hljs-property,
+.hljs-name,
+.hljs-tag {
+  color: var(--hljs-attr);
+}
+
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-params {
+  color: var(--hljs-built-in);
+}
+
+.hljs-meta,
+.hljs-meta .hljs-keyword {
+  color: var(--hljs-meta);
+}
+
+.hljs-addition {
+  background: var(--hljs-addition-bg);
+}
+
+.hljs-deletion {
+  background: var(--hljs-deletion-bg);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 600;
+}
+
+/* Tables */
+.vellum-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.3em 0;
+  border-radius: 12px;
+  border: 1px solid var(--vellum-border);
+}
+
+.vellum-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94em;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.vellum-prose thead {
+  background: var(--vellum-table-header-bg);
+}
+
+.vellum-prose th,
+.vellum-prose td {
+  padding: 9px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--vellum-border-subtle);
+}
+
+.vellum-prose th {
+  font-weight: 600;
+  color: var(--vellum-ink);
+  border-bottom-color: var(--vellum-border);
+}
+
+.vellum-prose tbody tr:nth-child(even) {
+  background: var(--vellum-table-stripe-bg);
+}
+
+.vellum-prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Images */
+.vellum-prose img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--vellum-border-subtle);
+  cursor: zoom-in;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+
+.vellum-prose img:hover {
+  opacity: 0.96;
+}
+
+/* Callout Cards (GitHub / Obsidian Style with Apple Restraint) */
+.vellum-callout {
+  --callout-color: #0066cc;
+  --callout-bg: rgba(0, 102, 204, 0.07);
+  margin: 1.3em 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--callout-color) 22%, transparent);
+  border-left: 3.5px solid var(--callout-color);
+  background: var(--callout-bg);
+}
+
+.vellum-callout--note {
+  --callout-color: #0066cc;
+  --callout-bg: rgba(0, 102, 204, 0.07);
+}
+
+.vellum-callout--tip {
+  --callout-color: #1f883d;
+  --callout-bg: rgba(31, 136, 61, 0.075);
+}
+
+.vellum-callout--important {
+  --callout-color: #7c3aed;
+  --callout-bg: rgba(124, 58, 237, 0.075);
+}
+
+.vellum-callout--warning {
+  --callout-color: #b45309;
+  --callout-bg: rgba(217, 119, 6, 0.085);
+}
+
+.vellum-callout--caution {
+  --callout-color: #d93025;
+  --callout-bg: rgba(217, 48, 37, 0.08);
+}
+
+[data-resolved-theme="dark"] .vellum-callout--note {
+  --callout-color: #2997ff;
+  --callout-bg: rgba(41, 151, 255, 0.11);
+}
+
+[data-resolved-theme="dark"] .vellum-callout--tip {
+  --callout-color: #30d158;
+  --callout-bg: rgba(48, 209, 88, 0.11);
+}
+
+[data-resolved-theme="dark"] .vellum-callout--important {
+  --callout-color: #bf5af2;
+  --callout-bg: rgba(191, 90, 242, 0.12);
+}
+
+[data-resolved-theme="dark"] .vellum-callout--warning {
+  --callout-color: #ff9f0a;
+  --callout-bg: rgba(255, 159, 10, 0.12);
+}
+
+[data-resolved-theme="dark"] .vellum-callout--caution {
+  --callout-color: #ff453a;
+  --callout-bg: rgba(255, 69, 58, 0.12);
+}
+
+.vellum-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.9em;
+  font-weight: 600;
+  color: var(--callout-color);
+  margin-bottom: 6px;
+}
+
+.vellum-callout-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.vellum-callout-body > *:first-child {
+  margin-top: 0;
+}
+
+.vellum-callout-body > *:last-child {
+  margin-bottom: 0;
+}
+
+/* Math & Mermaid Containers */
+.vellum-math-block {
+  margin: 1.25em 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.vellum-math-inline {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+.vellum-mermaid-wrapper {
+  margin: 1.4em 0;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--vellum-border);
+  background: var(--vellum-surface);
+  overflow-x: auto;
+  text-align: center;
+}
+
+.vellum-mermaid-rendered svg {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.vellum-mermaid-source {
+  margin: 0;
+  text-align: left;
+  font-family: var(--font-mono-reader);
+  font-size: 0.85em;
+  color: var(--vellum-ink-secondary);
+}
+
+.vellum-mermaid-wrapper[data-mermaid-rendered="true"] .vellum-mermaid-source {
+  display: none;
+}
+
+/* Footnotes */
+.vellum-prose .footnotes-sep {
+  margin-top: 2.5em;
+  margin-bottom: 1.2em;
+}
+
+.vellum-prose .footnotes {
+  font-size: 0.88em;
+  color: var(--vellum-ink-secondary);
+}
+
+/* In-Document Search Highlights */
+mark.vellum-find-hit {
+  background: var(--vellum-find-hit-bg);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+mark.vellum-find-hit.is-current {
+  background: var(--vellum-find-hit-active-bg);
+  box-shadow: 0 0 0 1.5px var(--vellum-accent);
+}
+
+/* ==========================================================================
+   Print / Export PDF Stylesheet
+   ========================================================================== */
+
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  html,
+  body,
+  #app {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #1d1d1f !important;
+    color-scheme: light !important;
+  }
+
+  /* Hide all non-document chrome */
+  [data-vellum-chrome],
+  .vellum-titlebar,
+  .vellum-sidebar,
+  .vellum-findbar,
+  .vellum-statusbar,
+  .vellum-context-menu,
+  .vellum-modal,
+  .vellum-banner,
+  .vellum-progress-bar,
+  .vellum-code-copy-btn {
+    display: none !important;
+  }
+
+  .vellum-reader-scroll {
+    overflow: visible !important;
+    height: auto !important;
+    padding: 0 !important;
+  }
+
+  .vellum-prose {
+    max-width: none !important;
+    color: #1d1d1f !important;
+    font-size: 11pt !important;
+    line-height: 1.65 !important;
+  }
+
+  .vellum-prose h1,
+  .vellum-prose h2,
+  .vellum-prose h3,
+  .vellum-prose h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+    color: #1d1d1f !important;
+  }
+
+  .vellum-code-block,
+  .vellum-callout,
+  .vellum-table-wrap,
+  .vellum-mermaid-wrapper,
+  .vellum-prose img,
+  .vellum-prose blockquote {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .vellum-code-block {
+    background: #f5f5f7 !important;
+    border-color: #d2d2d7 !important;
+  }
+
+  .vellum-code-body {
+    overflow: visible !important;
+  }
+
+  .vellum-code-pre code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+  }
+
+  .vellum-prose a {
+    color: #0066cc !important;
+    text-decoration: underline;
+  }
+}
