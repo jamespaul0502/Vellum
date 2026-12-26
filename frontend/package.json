@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "vue-tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.2.0",
@@ -41,6 +44,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.9",
+    "@tauri-apps/cli": "^2.2.7",
     "@types/dompurify": "^3.2.0",
     "@types/katex": "^0.16.7",
     "@types/markdown-it": "^14.1.2",

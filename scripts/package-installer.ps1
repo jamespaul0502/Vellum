@@ -9,7 +9,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
+$frontendDir = Join-Path $projectRoot 'frontend'
 $msvcWrapper = Join-Path $projectRoot 'scripts\tauri-with-msvc.ps1'
+$tauriBin = Join-Path $frontendDir 'node_modules\.bin\tauri.cmd'
 
 if (-not $OutputDir) {
     $OutputDir = Join-Path $projectRoot 'release'
@@ -22,19 +24,24 @@ if (-not (Test-Path -LiteralPath $msvcWrapper)) {
     exit 1
 }
 
+if (-not (Test-Path -LiteralPath $tauriBin)) {
+    Write-Error "Missing Tauri CLI at $tauriBin. Run 'pnpm --dir frontend install' first."
+    exit 1
+}
+
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
 Push-Location $projectRoot
 try {
     if (-not $SkipTypecheck) {
         Write-Host '[1/3] Running TypeScript typecheck...' -ForegroundColor Cyan
-        & pnpm typecheck
+        & pnpm --dir $frontendDir typecheck
         if ($LASTEXITCODE -ne 0) {
             throw "pnpm typecheck failed with exit code $LASTEXITCODE"
         }
     }
 
-    $tauriArgs = @('pnpm', 'tauri', 'build')
+    $tauriArgs = @($tauriBin, 'build')
     if ($Bundles -ne 'all') {
         $tauriArgs += @('--bundles', $Bundles)
     }
@@ -46,7 +53,7 @@ try {
     }
 
     Write-Host "[3/3] Collecting installer artifacts into $OutputDir..." -ForegroundColor Cyan
-    $pkg = Get-Content -LiteralPath (Join-Path $projectRoot 'package.json') -Raw | ConvertFrom-Json
+    $pkg = Get-Content -LiteralPath (Join-Path $frontendDir 'package.json') -Raw | ConvertFrom-Json
     $version = $pkg.version
     $bundleRoot = Join-Path $projectRoot 'src-tauri\target\release\bundle'
     $collected = @()

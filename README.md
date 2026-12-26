@@ -53,14 +53,15 @@
 
 ```text
 D:\Project\vellum
-├── package.json                      # 根工作区配置与统一脚本代理（含 @tauri-apps/cli）
-├── pnpm-workspace.yaml               # pnpm Workspace 配置（关联 frontend 子包）
 ├── build-installer.bat               # 双击一键打包 Windows 安装程序入口
+├── release/                          # 打包输出的 Windows .exe 安装程序目录
 ├── scripts/
 │   ├── package-installer.ps1         # 一键类型检查、Tauri 打包与安装包归集脚本
 │   └── tauri-with-msvc.ps1           # 自动导入 VS 2022 MSVC (vcvars64.bat) 的构建包装脚本
-├── frontend/                         # 前端子包（@vellum/frontend，构建输出至 frontend/dist）
-│   ├── package.json                  # 前端依赖与 dev/build/typecheck/test 脚本
+├── frontend/                         # 全部前端源码、测试与 Node/pnpm 依赖（构建输出至 frontend/dist）
+│   ├── package.json                  # 前端依赖（含 @tauri-apps/cli）与 dev/build/typecheck/test 脚本
+│   ├── pnpm-lock.yaml                # pnpm 锁文件
+│   ├── pnpm-workspace.yaml           # pnpm allowBuilds 配置
 │   ├── index.html                    # 前端入口 HTML
 │   ├── tsconfig.json                 # TypeScript 编译配置
 │   ├── vite.config.ts                # Vite 构建与异步分包配置 (katex / mermaid / tiptap)
@@ -124,10 +125,10 @@ D:\Project\vellum
 
 ### 安装依赖
 
-仓库使用 **pnpm workspace** 管理根脚本（Tauri CLI）与 `frontend/` 前端子包，在项目根目录执行一次安装即可链接全部依赖：
+所有前端依赖（含 `@tauri-apps/cli`）均集中管理在 `frontend/` 目录下，根目录不保留 `node_modules` 或 `package.json`：
 
 ```powershell
-pnpm install
+pnpm --dir frontend install
 ```
 
 ### 启动开发模式
@@ -135,11 +136,11 @@ pnpm install
 如果终端未预载 Visual Studio 开发者环境，请通过内置脚本 `.\scripts\tauri-with-msvc.ps1` 自动导入 `vcvars64.bat`：
 
 ```powershell
-# 仅启动前端开发服务器（自动代理至 frontend/ 子包，浏览器预览）
-pnpm dev
+# 仅启动前端开发服务器（浏览器预览）
+pnpm --dir frontend dev
 
 # 启动完整 Tauri 桌面开发窗口（自动加载 MSVC 工具链）
-.\scripts\tauri-with-msvc.ps1 pnpm tauri dev
+.\scripts\tauri-with-msvc.ps1 .\frontend\node_modules\.bin\tauri.cmd dev
 ```
 
 ### 一键打包 Windows `.exe` 安装程序
@@ -147,14 +148,11 @@ pnpm dev
 项目内置了打包脚本，会自动导入 MSVC 环境、构建 NSIS `.exe` 安装程序，并将最终产物集中输出到项目根目录的 `release/` 文件夹：
 
 ```powershell
-# 方式 1：使用 pnpm 脚本（默认仅输出 NSIS .exe 安装程序到 release/）
-pnpm package
+# 方式 1：在资源管理器中直接双击根目录的 build-installer.bat
 
 # 方式 2：直接运行 PowerShell 打包脚本（支持 -Bundles nsis|msi|all、-IncludePortable）
 .\scripts\package-installer.ps1
 .\scripts\package-installer.ps1 -Bundles all -IncludePortable
-
-# 方式 3：在资源管理器中直接双击根目录的 build-installer.bat
 ```
 
 打包完成后，安装程序输出位于：
@@ -211,13 +209,13 @@ Vellum 的所有 Windows 集成均写入**当前用户级注册表**（`HKCU\Sof
 
 ```powershell
 # TypeScript 与 Vue SFC 类型检查
-pnpm typecheck
+pnpm --dir frontend typecheck
 
 # 运行全部前端 Vitest 单元测试
-pnpm test
+pnpm --dir frontend test
 
 # 验证前端生产构建与懒加载分包（输出至 frontend/dist）
-pnpm build
+pnpm --dir frontend build
 
 # 运行 Rust 后端单元测试（通过 MSVC 包装脚本）
 .\scripts\tauri-with-msvc.ps1 cargo test --manifest-path src-tauri/Cargo.toml
