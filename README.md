@@ -134,19 +134,24 @@ pnpm dev
 .\scripts\tauri-with-msvc.ps1 pnpm tauri dev
 ```
 
-### 构建生产版本与 Windows 安装包
+### 一键打包 Windows `.exe` 安装程序
+
+项目内置了打包脚本，会自动导入 MSVC 环境、构建 NSIS `.exe` 安装程序，并将最终产物集中输出到项目根目录的 `release/` 文件夹：
 
 ```powershell
-# 仅构建前端资源
-pnpm build
+# 方式 1：使用 pnpm 脚本（默认仅输出 NSIS .exe 安装程序到 release/）
+pnpm package
 
-# 构建 Windows 原生可执行文件与安装包 (NSIS / MSI)
-.\scripts\tauri-with-msvc.ps1 pnpm tauri build
+# 方式 2：直接运行 PowerShell 打包脚本（支持 -Bundles nsis|msi|all、-IncludePortable）
+.\scripts\package-installer.ps1
+.\scripts\package-installer.ps1 -Bundles all -IncludePortable
+
+# 方式 3：在资源管理器中直接双击根目录的 build-installer.bat
 ```
 
-构建完成后，主要产物位于：
-- 独立可执行文件：`src-tauri/target/release/vellum.exe`
-- Windows 安装包：`src-tauri/target/release/bundle/nsis/` 与 `src-tauri/target/release/bundle/msi/`
+打包完成后，安装程序输出位于：
+- Windows `.exe` 安装程序：`D:\Project\vellum\release\Vellum_<version>_x64-setup.exe`
+- 底层原始构建目录：`src-tauri/target/release/vellum.exe` 与 `src-tauri/target/release/bundle/nsis/`
 
 ---
 

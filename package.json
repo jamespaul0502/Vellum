@@ -10,7 +10,9 @@
     "test": "vitest run",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-installer.ps1",
+    "package:all": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-installer.ps1 -Bundles all -IncludePortable"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.2.0",

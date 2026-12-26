@@ -8,6 +8,12 @@ dist-ssr/
 # Rust / Tauri build artifacts
 src-tauri/target/
 
+# Packaged Windows installers (keep release/ folder via .gitkeep)
+release/*.exe
+release/*.msi
+release/*.zip
+release/*.sig
+
 # Logs
 *.log
 npm-debug.log*
