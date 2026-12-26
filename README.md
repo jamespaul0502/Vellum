@@ -153,6 +153,11 @@ pnpm package
 - Windows `.exe` 安装程序：`D:\Project\vellum\release\Vellum_<version>_x64-setup.exe`
 - 底层原始构建目录：`src-tauri/target/release/vellum.exe` 与 `src-tauri/target/release/bundle/nsis/`
 
+安装程序已内置 **自动覆盖安装钩子**（`src-tauri/windows/hooks.nsh`）：
+- **安装前（`NSIS_HOOK_PREINSTALL`）**：自动关闭正在运行的 `vellum.exe` 防止文件占用、开启强制覆盖，并在更换安装目录时自动清理旧目录残余；
+- **安装后（`NSIS_HOOK_POSTINSTALL`）**：自动注册/同步更新 `HKCU` 资源管理器右键菜单与 `Vellum.Markdown` 关联到最新安装路径并刷新图标缓存；
+- **卸载前后（`NSIS_HOOK_PREUNINSTALL` / `NSIS_HOOK_POSTUNINSTALL`）**：卸载前关闭运行中进程，完全卸载时自动清理右键菜单与关联注册表项（静默覆盖升级 `/S` 或 `/P /UPDATE` 亦无缝支持）。
+
 ---
 
 ## Windows 右键菜单与 `.md` 双击关联指南
