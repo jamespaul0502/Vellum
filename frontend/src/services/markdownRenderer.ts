@@ -394,12 +394,62 @@ function calloutPlugin(md: MarkdownIt): void {
   });
 }
 
+function wikiLinkPlugin(md: MarkdownIt): void {
+  md.inline.ruler.before('link', 'vellum_wikilink', (state: StateInline, silent: boolean) => {
+    const start = state.pos;
+    const max = state.posMax;
+    const src = state.src;
+
+    if (start + 4 > max) return false;
+    if (src.charCodeAt(start) !== 0x5b || src.charCodeAt(start + 1) !== 0x5b) return false;
+    if (start > 0 && src.charCodeAt(start - 1) === 0x21) return false; // skip ![[embed]]
+
+    const closeIdx = src.indexOf(']]', start + 2);
+    if (closeIdx < 0 || closeIdx >= max) return false;
+
+    const rawInner = src.slice(start + 2, closeIdx);
+    if (!rawInner.trim() || rawInner.includes('\n') || rawInner.includes('[') || rawInner.includes(']')) {
+      return false;
+    }
+
+    const pipeIdx = rawInner.indexOf('|');
+    const rawTarget = (pipeIdx >= 0 ? rawInner.slice(0, pipeIdx) : rawInner).trim();
+    const rawLabel = (pipeIdx >= 0 ? rawInner.slice(pipeIdx + 1) : rawTarget).trim();
+
+    if (!rawTarget) return false;
+    const normalizedTarget = rawTarget.replace(/[\u0000-\u0020]+/g, '');
+    if (/^(?:javascript|vbscript|data):/i.test(normalizedTarget)) {
+      return false;
+    }
+
+    if (!silent) {
+      const openToken = state.push('link_open', 'a', 1);
+      openToken.attrSet('class', 'vellum-wikilink');
+      openToken.attrSet('href', rawTarget);
+      if (!rawTarget.startsWith('#') && !/^(?:https?:|mailto:|tel:)/i.test(rawTarget)) {
+        openToken.attrSet('data-relative-href', rawTarget);
+      }
+
+      const textToken = state.push('text', '', 0);
+      textToken.content = rawLabel || rawTarget;
+
+      state.push('link_close', 'a', -1);
+    }
+
+    state.pos = closeIdx + 2;
+    return true;
+  });
+}
+
 interface RenderEnv {
   baseDir: string;
   showLineNumbers: boolean;
   hasMath: boolean;
   hasMermaid: boolean;
 }
+
+const SAFE_DATA_IMAGE_LINK_RE = /^data:image\/(?:png|jpeg|jpg|gif|webp|avif|svg\+xml);/i;
+const BLOCKED_LINK_PROTO_RE = /^(?:javascript|vbscript|data):/i;
 
 function createMarkdownEngine(): MarkdownIt {
   const md = new MarkdownIt({
@@ -408,6 +458,16 @@ function createMarkdownEngine(): MarkdownIt {
     typographer: true,
     breaks: false,
   });
+
+  // Allow local file:/// and Windows drive paths while still blocking dangerous protocols
+  md.validateLink = (url: string): boolean => {
+    const trimmed = url.trim();
+    const normalized = trimmed.replace(/[\u0000-\u0020]+/g, '');
+    if (BLOCKED_LINK_PROTO_RE.test(normalized)) {
+      return SAFE_DATA_IMAGE_LINK_RE.test(trimmed);
+    }
+    return true;
+  };
 
   md.use(markdownItFootnote);
   md.use(markdownItTaskLists, {
@@ -421,6 +481,7 @@ function createMarkdownEngine(): MarkdownIt {
   });
   md.use(mathPlugin);
   md.use(calloutPlugin);
+  md.use(wikiLinkPlugin);
 
   // Wrap tables in scrollable rounded container
   const defaultTableOpen =
@@ -527,7 +588,7 @@ function createMarkdownEngine(): MarkdownIt {
     if (/^https?:\/\//i.test(href)) {
       token.attrSet('data-external-href', href);
       token.attrSet('rel', 'noopener noreferrer');
-    } else if (href && !href.startsWith('#') && !/^[a-z]+:/i.test(href)) {
+    } else if (href && !href.startsWith('#') && !/^(?:mailto|tel):/i.test(href)) {
       token.attrSet('data-relative-href', href);
     }
     return defaultLinkOpen(tokens, idx, options, env, self);
@@ -637,7 +698,7 @@ const SANITIZE_CONFIG = {
   FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur'],
   ALLOW_UNKNOWN_PROTOCOLS: false,
   ALLOWED_URI_REGEXP:
-    /^(?:(?:https?|mailto|tel|asset|tauri|blob|data:image\/(?:png|jpeg|jpg|gif|webp|avif|svg\+xml))|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
+    /^(?:(?:https?|mailto|tel|asset|tauri|blob|file):|data:image\/(?:png|jpeg|jpg|gif|webp|avif|svg\+xml)|[a-z]:(?:[\\/]|%5c)|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i,
 };
 
 export function sanitizeHtml(html: string): string {

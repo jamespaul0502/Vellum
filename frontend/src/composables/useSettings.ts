@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, reactive, ref, watch } from 'vue';
-import type { FontFamilyMode, ReaderSettings, ThemeMode } from '@/types/vellum';
+import type { EditViewMode, FontFamilyMode, ReaderSettings, ThemeMode } from '@/types/vellum';
 
 const STORAGE_KEY = 'vellum:reader-settings:v1';
 
@@ -10,6 +10,12 @@ export const DEFAULT_READER_SETTINGS: Readonly<ReaderSettings> = {
   maxWidth: 780,
   fontFamily: 'sans',
   focusMode: false,
+  defaultEditView: 'source',
+  sourceLineNumbers: false,
+  sourceWordWrap: true,
+  sourceCentered: false,
+  sourceMinimap: true,
+  sourceToolbarOpen: true,
 };
 
 const FONT_STACK_MAP: Record<FontFamilyMode, string> = {
@@ -28,6 +34,10 @@ function isValidTheme(val: unknown): val is ThemeMode {
 
 function isValidFontFamily(val: unknown): val is FontFamilyMode {
   return val === 'sans' || val === 'serif' || val === 'mono';
+}
+
+function isValidEditViewMode(val: unknown): val is EditViewMode {
+  return val === 'source' || val === 'rich';
 }
 
 function loadPersistedSettings(): ReaderSettings {
@@ -59,6 +69,29 @@ function loadPersistedSettings(): ReaderSettings {
         typeof parsed.focusMode === 'boolean'
           ? parsed.focusMode
           : DEFAULT_READER_SETTINGS.focusMode,
+      defaultEditView: isValidEditViewMode(parsed.defaultEditView)
+        ? parsed.defaultEditView
+        : DEFAULT_READER_SETTINGS.defaultEditView,
+      sourceLineNumbers:
+        typeof parsed.sourceLineNumbers === 'boolean'
+          ? parsed.sourceLineNumbers
+          : DEFAULT_READER_SETTINGS.sourceLineNumbers,
+      sourceWordWrap:
+        typeof parsed.sourceWordWrap === 'boolean'
+          ? parsed.sourceWordWrap
+          : DEFAULT_READER_SETTINGS.sourceWordWrap,
+      sourceCentered:
+        typeof parsed.sourceCentered === 'boolean'
+          ? parsed.sourceCentered
+          : DEFAULT_READER_SETTINGS.sourceCentered,
+      sourceMinimap:
+        typeof parsed.sourceMinimap === 'boolean'
+          ? parsed.sourceMinimap
+          : DEFAULT_READER_SETTINGS.sourceMinimap,
+      sourceToolbarOpen:
+        typeof parsed.sourceToolbarOpen === 'boolean'
+          ? parsed.sourceToolbarOpen
+          : DEFAULT_READER_SETTINGS.sourceToolbarOpen,
     };
   } catch {
     return { ...DEFAULT_READER_SETTINGS };
@@ -125,6 +158,12 @@ export function useSettings() {
       settings.maxWidth,
       settings.fontFamily,
       settings.focusMode,
+      settings.defaultEditView,
+      settings.sourceLineNumbers,
+      settings.sourceWordWrap,
+      settings.sourceCentered,
+      settings.sourceMinimap,
+      settings.sourceToolbarOpen,
       resolvedTheme.value,
     ],
     () => {
@@ -152,6 +191,24 @@ export function useSettings() {
     }
     if (typeof patch.focusMode === 'boolean') {
       settings.focusMode = patch.focusMode;
+    }
+    if (patch.defaultEditView !== undefined && isValidEditViewMode(patch.defaultEditView)) {
+      settings.defaultEditView = patch.defaultEditView;
+    }
+    if (typeof patch.sourceLineNumbers === 'boolean') {
+      settings.sourceLineNumbers = patch.sourceLineNumbers;
+    }
+    if (typeof patch.sourceWordWrap === 'boolean') {
+      settings.sourceWordWrap = patch.sourceWordWrap;
+    }
+    if (typeof patch.sourceCentered === 'boolean') {
+      settings.sourceCentered = patch.sourceCentered;
+    }
+    if (typeof patch.sourceMinimap === 'boolean') {
+      settings.sourceMinimap = patch.sourceMinimap;
+    }
+    if (typeof patch.sourceToolbarOpen === 'boolean') {
+      settings.sourceToolbarOpen = patch.sourceToolbarOpen;
     }
   }
 

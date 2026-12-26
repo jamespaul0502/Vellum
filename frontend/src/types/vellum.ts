@@ -31,6 +31,8 @@ export type ThemeMode = 'system' | 'light' | 'dark' | 'sepia';
 
 export type FontFamilyMode = 'sans' | 'serif' | 'mono';
 
+export type EditViewMode = 'source' | 'rich';
+
 export interface ReaderSettings {
   theme: ThemeMode;
   fontSize: number;
@@ -38,15 +40,22 @@ export interface ReaderSettings {
   maxWidth: number;
   fontFamily: FontFamilyMode;
   focusMode: boolean;
+  defaultEditView: EditViewMode;
+  sourceLineNumbers: boolean;
+  sourceWordWrap: boolean;
+  sourceCentered: boolean;
+  sourceMinimap: boolean;
+  sourceToolbarOpen: boolean;
 }
 
 export interface TocHeading {
   id: string;
   text: string;
   level: number;
+  line?: number;
 }
 
-export type TabMode = 'read' | 'edit';
+export type TabMode = 'read' | EditViewMode;
 
 export interface TabState {
   id: string;
@@ -68,6 +77,7 @@ export type ContextMenuTarget =
       kind: 'selection';
       selectedText: string;
       markdownText?: string;
+      mode?: TabMode;
     }
   | {
       kind: 'code';
@@ -113,7 +123,60 @@ export type ContextMenuItem =
       disabled?: boolean;
       danger?: boolean;
       action: () => void | Promise<void>;
+    }
+  | {
+      type: 'submenu';
+      id: string;
+      label: string;
+      icon?: string;
+      disabled?: boolean;
+      children: ContextMenuItem[];
     };
+
+export type EditorFormatCommand =
+  | 'heading-1'
+  | 'heading-2'
+  | 'heading-3'
+  | 'bold'
+  | 'italic'
+  | 'strikethrough'
+  | 'inline-code'
+  | 'blockquote'
+  | 'bullet-list'
+  | 'ordered-list'
+  | 'task-list'
+  | 'link'
+  | 'image'
+  | 'align-table';
+
+export type MarkdownTemplateId =
+  | 'table'
+  | 'code-block'
+  | 'blockquote'
+  | 'task-list'
+  | 'hr'
+  | 'link'
+  | 'image'
+  | 'details'
+  | 'mermaid'
+  | 'math'
+  | 'callout-note'
+  | 'callout-tip'
+  | 'callout-warning'
+  | 'frontmatter'
+  | 'footnote'
+  | 'toc';
+
+export interface InsertTemplateOptions {
+  rows?: number;
+  cols?: number;
+  language?: string;
+}
+
+export interface EditorTemplatePayload {
+  id: MarkdownTemplateId;
+  options?: InsertTemplateOptions;
+}
 
 export interface FileChangedEvent {
   path: string;

@@ -12,6 +12,7 @@ import type { UnlistenFn } from '@tauri-apps/api/event';
 import TitleBar from '@/components/TitleBar.vue';
 import Sidebar from '@/components/Sidebar.vue';
 import MarkdownReader from '@/components/MarkdownReader.vue';
+import EditFloatingToolbar from '@/components/EditFloatingToolbar.vue';
 import ImageLightbox from '@/components/ImageLightbox.vue';
 import FindBar from '@/components/FindBar.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -44,10 +45,42 @@ import {
   revealInExplorer,
   toggleMaximizeWindow,
 } from '@/services/tauriApi';
-import type { ContextMenuTarget, DirEntryNode, TabState, TocHeading } from '@/types/vellum';
+import { isEditTabMode } from '@/utils/markdownTemplates';
+import type {
+  ContextMenuTarget,
+  DirEntryNode,
+  EditViewMode,
+  EditorFormatCommand,
+  EditorTemplatePayload,
+  InsertTemplateOptions,
+  MarkdownTemplateId,
+  TabMode,
+  TabState,
+  TocHeading,
+} from '@/types/vellum';
 
-// Lazy-load Tiptap WYSIWYG editor ONLY when entering edit mode
+// Lazy-load editors ONLY when entering their respective edit views
+const MarkdownSourceEditor = defineAsyncComponent(
+  () => import('@/components/MarkdownSourceEditor.vue'),
+);
 const MarkdownEditor = defineAsyncComponent(() => import('@/components/MarkdownEditor.vue'));
+
+interface SourceEditorHandle {
+  focus: () => void;
+  applyFormat: (cmd: EditorFormatCommand) => void;
+  insertTemplate: (id: MarkdownTemplateId, options?: InsertTemplateOptions) => void;
+  openFind: (withReplace?: boolean, initialQuery?: string) => void;
+  alignTable: () => boolean;
+  scrollToLine: (line: number) => void;
+  scrollToHeading: (id: string) => void;
+}
+
+interface RichEditorHandle {
+  focus: () => void;
+  getMarkdown: () => string;
+  applyFormat: (cmd: EditorFormatCommand) => void;
+  insertTemplate: (id: MarkdownTemplateId, options?: InsertTemplateOptions) => void;
+}
 
 const {
   settings,
@@ -71,6 +104,7 @@ const {
   refreshDirectoryTree,
   openPaths,
   activateTab,
+  setTabMode,
   toggleActiveTabMode,
   updateTabContent,
   updateTabToc,
@@ -89,6 +123,8 @@ const {
 const contextMenu = useContextMenu();
 
 const readerRef = ref<InstanceType<typeof MarkdownReader> | null>(null);
+const sourceEditorRef = ref<SourceEditorHandle | null>(null);
+const richEditorRef = ref<RichEditorHandle | null>(null);
 const findBarRef = ref<InstanceType<typeof FindBar> | null>(null);
 
 const activeHeadingId = ref<string | null>(null);
@@ -155,7 +191,7 @@ watch(
   async () => {
     await nextTick();
     syncFindTarget();
-    if (activeTab.value?.mode === 'edit' && findVisible.value) {
+    if (isEditTabMode(activeTab.value?.mode) && findVisible.value) {
       findVisible.value = false;
     }
   },
@@ -215,29 +251,113 @@ async function handleDroppedPaths(paths: string[]) {
   }
 }
 
+async function waitForSourceEditor(): Promise<SourceEditorHandle | null> {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await nextTick();
+    if (sourceEditorRef.value) {
+      return sourceEditorRef.value;
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 25));
+  }
+  return sourceEditorRef.value;
+}
+
+async function scrollToAnchorInActiveView(hashPart: string): Promise<void> {
+  const trimmedHash = hashPart.trim();
+  if (!trimmedHash) return;
+
+  const current = activeTab.value;
+  if (!current) return;
+
+  const lineMatch = trimmedHash.match(/^L(\d+)(?:-L?\d+)?$/i);
+  if (lineMatch) {
+    const lineNumber = Number.parseInt(lineMatch[1], 10);
+    if (Number.isFinite(lineNumber) && lineNumber > 0) {
+      if (current.mode !== 'source') {
+        setTabMode(current.id, 'source');
+      }
+      const sourceEditor = await waitForSourceEditor();
+      sourceEditor?.scrollToLine(lineNumber);
+      return;
+    }
+  }
+
+  let decoded = trimmedHash;
+  try {
+    decoded = decodeURIComponent(trimmedHash);
+  } catch {
+    decoded = trimmedHash;
+  }
+
+  await nextTick();
+  if (current.mode === 'read') {
+    readerRef.value?.scrollToHeading(decoded);
+  } else if (current.mode === 'source') {
+    const sourceEditor = await waitForSourceEditor();
+    sourceEditor?.scrollToHeading(decoded);
+  }
+}
+
 async function handleRelativeLink(href: string) {
+  let cleaned = href.trim();
+  if (!cleaned) return;
+  if (cleaned.startsWith('<') && cleaned.endsWith('>') && cleaned.length > 2) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+
+  if (/^(?:https?:|mailto:)/i.test(cleaned)) {
+    try {
+      await openExternalUrl(cleaned);
+    } catch {
+      showToast(`无法打开链接：${cleaned}`, 'error');
+    }
+    return;
+  }
+
   const tab = activeTab.value;
   if (!tab) return;
 
-  const [rawPathPart, hashPart] = href.split('#');
+  const hashIdx = cleaned.indexOf('#');
+  const rawPathPart = hashIdx >= 0 ? cleaned.slice(0, hashIdx).trim() : cleaned;
+  const hashPart = hashIdx >= 0 ? cleaned.slice(hashIdx + 1).trim() : '';
+
   if (!rawPathPart && hashPart) {
-    readerRef.value?.scrollToHeading(decodeURIComponent(hashPart));
+    await scrollToAnchorInActiveView(hashPart);
     return;
   }
 
   try {
     const resolved = await resolveRelativePath(tab.path, rawPathPart);
-    if (/\.(md|markdown|mdown|mkd)$/i.test(resolved)) {
-      await openFile(resolved, { focus: true });
-      if (hashPart) {
-        await nextTick();
-        readerRef.value?.scrollToHeading(decodeURIComponent(hashPart));
+    const mdExtRegex = /\.(md|markdown|mdown|mkd)$/i;
+    const pathWithoutQuery = rawPathPart.split('?')[0];
+    const hasExtension = /[^/\\]\.[A-Za-z0-9]{1,10}$/.test(pathWithoutQuery);
+    const isLineAnchor = Boolean(hashPart && /^L(\d+)(?:-L?\d+)?$/i.test(hashPart));
+
+    let openedTab: TabState | null = null;
+
+    if (mdExtRegex.test(resolved)) {
+      openedTab = await openFile(resolved, { focus: true });
+    } else if (!hasExtension) {
+      try {
+        openedTab = await openFile(resolved, { focus: true });
+      } catch {
+        openedTab = await openFile(`${resolved}.md`, { focus: true });
       }
     } else {
       await openExternalUrl(resolved);
+      return;
+    }
+
+    if (openedTab) {
+      if (isLineAnchor) {
+        setTabMode(openedTab.id, 'source');
+        await scrollToAnchorInActiveView(hashPart);
+      } else if (hashPart) {
+        await scrollToAnchorInActiveView(hashPart);
+      }
     }
   } catch {
-    showToast(`无法打开链接：${href}`, 'error');
+    showToast(`无法打开文档：${href}`, 'error');
   }
 }
 
@@ -286,17 +406,83 @@ function handlePrintPdf() {
   printDocument();
 }
 
-// Mode & Search
+// Mode, Editor Commands & Search
+function handleSetMode(nextMode: TabMode) {
+  const tab = activeTab.value;
+  if (!tab) return;
+  setTabMode(tab.id, nextMode);
+  if (isEditTabMode(nextMode) && settings.defaultEditView !== nextMode) {
+    updateSettings({ defaultEditView: nextMode });
+  }
+}
+
 function handleToggleMode() {
   if (!activeTab.value) return;
-  toggleActiveTabMode();
+  toggleActiveTabMode(settings.defaultEditView);
+}
+
+function handleSwitchEditView(view?: EditViewMode) {
+  const tab = activeTab.value;
+  if (!tab) return;
+  const nextView: EditViewMode =
+    view ??
+    (tab.mode === 'source'
+      ? 'rich'
+      : tab.mode === 'rich'
+        ? 'source'
+        : settings.defaultEditView === 'source'
+          ? 'rich'
+          : 'source');
+  handleSetMode(nextView);
+}
+
+function handleAlignTable() {
+  if (activeTab.value?.mode !== 'source') return;
+  const aligned = sourceEditorRef.value?.alignTable() ?? false;
+  showToast(
+    aligned ? '已对齐表格列宽' : '请将光标放在 Markdown 表格内',
+    aligned ? 'success' : 'info',
+  );
+}
+
+function handleEditorFormat(cmd: EditorFormatCommand) {
+  const tab = activeTab.value;
+  if (!tab) return;
+  if (cmd === 'align-table') {
+    handleAlignTable();
+    return;
+  }
+  if (tab.mode === 'source') {
+    sourceEditorRef.value?.applyFormat(cmd);
+  } else if (tab.mode === 'rich') {
+    richEditorRef.value?.applyFormat(cmd);
+  }
+}
+
+function handleInsertTemplate(payload: EditorTemplatePayload) {
+  const tab = activeTab.value;
+  if (!tab) return;
+  if (tab.mode === 'source') {
+    sourceEditorRef.value?.insertTemplate(payload.id, payload.options);
+  } else if (tab.mode === 'rich') {
+    richEditorRef.value?.insertTemplate(payload.id, payload.options);
+  }
+}
+
+function handleOpenSourceFind(withReplace = false, initialQuery?: string) {
+  if (activeTab.value?.mode !== 'source') return;
+  sourceEditorRef.value?.openFind(withReplace, initialQuery);
 }
 
 function handleOpenFind(initialQuery?: string) {
   const tab = activeTab.value;
   if (!tab) return;
-  if (tab.mode === 'edit') {
-    showToast('文档搜索仅在阅读模式下可用（按 Ctrl+E 切换）', 'info');
+  if (tab.mode === 'source') {
+    handleOpenSourceFind(false, initialQuery);
+    return;
+  }
+  if (tab.mode === 'rich') {
+    showToast('富文本视图暂不支持内建搜索，可按 Ctrl+Shift+E 切到源码视图搜索', 'info');
     return;
   }
   syncFindTarget();
@@ -417,6 +603,11 @@ function createContextMenuHandlers(target: ContextMenuTarget): ContextMenuHandle
     reloadDocument: handleReloadActiveTab,
     exportHtml: handleExportHtml,
     printPdf: handlePrintPdf,
+    insertTemplate: (id, options) => handleInsertTemplate({ id, options }),
+    applyFormat: (cmd) => handleEditorFormat(cmd),
+    switchEditView: (view) => handleSetMode(view),
+    openFindReplace: () => handleOpenSourceFind(true),
+    alignTable: handleAlignTable,
     closeTab: (id) => {
       void requestCloseTab(id);
     },
@@ -504,23 +695,40 @@ function handleGlobalKeydown(event: KeyboardEvent) {
   } else if (key === 'o') {
     event.preventDefault();
     void handleOpenFileDialog();
+  } else if (key === 'e' && event.shiftKey) {
+    event.preventDefault();
+    handleSwitchEditView();
   } else if (key === 'e') {
     event.preventDefault();
     handleToggleMode();
   } else if (key === 's') {
-    event.preventDefault();
-    void handleSaveActiveTab();
+    if (!event.defaultPrevented) {
+      event.preventDefault();
+      void handleSaveActiveTab();
+    }
   } else if (key === 'f') {
-    event.preventDefault();
-    handleOpenFind();
+    if (!event.defaultPrevented) {
+      event.preventDefault();
+      handleOpenFind();
+    }
+  } else if (key === 'h') {
+    if (activeTab.value?.mode === 'source' && !event.defaultPrevented) {
+      event.preventDefault();
+      handleOpenSourceFind(true);
+    }
   } else if (key === 'w') {
     if (activeTab.value) {
       event.preventDefault();
       void requestCloseTab(activeTab.value.id);
     }
-  } else if (key === '\\' || key === 'b') {
+  } else if (key === '\\') {
     event.preventDefault();
     handleToggleSidebar();
+  } else if (key === 'b') {
+    if (!isEditTabMode(activeTab.value?.mode) && !event.defaultPrevented) {
+      event.preventDefault();
+      handleToggleSidebar();
+    }
   } else if (key === ',') {
     event.preventDefault();
     settingsOpen.value = !settingsOpen.value;
@@ -561,7 +769,11 @@ function handleScrollChange(scrollTop: number) {
 
 function handleSelectHeading(headingId: string) {
   activeHeadingId.value = headingId;
-  readerRef.value?.scrollToHeading(headingId);
+  if (activeTab.value?.mode === 'read') {
+    readerRef.value?.scrollToHeading(headingId);
+  } else if (activeTab.value?.mode === 'source') {
+    sourceEditorRef.value?.scrollToHeading(headingId);
+  }
 }
 
 function handleOpenLightbox(payload: {
@@ -650,6 +862,7 @@ onBeforeUnmount(() => {
       @select-tab="activateTab"
       @close-tab="requestCloseTab"
       @tab-contextmenu="handleTabContextMenu"
+      @set-mode="handleSetMode"
       @toggle-mode="handleToggleMode"
       @toggle-focus="toggleFocusMode"
       @update-settings="updateSettings"
@@ -690,7 +903,19 @@ onBeforeUnmount(() => {
           @keep="activeTab && dismissExternalChange(activeTab.id)"
         />
 
-        <!-- Active Document: Read Mode (Fast Engine) vs Lazy Edit Mode (Tiptap) -->
+        <!-- Floating Liquid Glass Edit Toolbar (Source & Rich Modes) -->
+        <EditFloatingToolbar
+          v-if="activeTab && isEditTabMode(activeTab.mode)"
+          :mode="activeTab.mode"
+          :open="settings.sourceToolbarOpen"
+          @update:open="updateSettings({ sourceToolbarOpen: $event })"
+          @format="handleEditorFormat"
+          @insert-template="handleInsertTemplate"
+          @open-find="handleOpenSourceFind"
+          @align-table="handleAlignTable"
+        />
+
+        <!-- Active Document: Read Mode vs Pure Source Mode (CM6) vs Rich WYSIWYG Mode (Tiptap) -->
         <template v-if="activeTab">
           <MarkdownReader
             v-if="activeTab.mode === 'read'"
@@ -706,21 +931,54 @@ onBeforeUnmount(() => {
             @contextmenu="handleContentContextMenu"
           />
 
+          <Suspense v-else-if="activeTab.mode === 'source'">
+            <MarkdownSourceEditor
+              ref="sourceEditorRef"
+              :key="`source-${activeTab.id}`"
+              :model-value="activeTab.content"
+              :resolved-theme="resolvedTheme"
+              :file-path="activeTab.path"
+              :base-dir="activeTab.baseDir"
+              :line-numbers="settings.sourceLineNumbers"
+              :word-wrap="settings.sourceWordWrap"
+              :centered="settings.sourceCentered"
+              :minimap="settings.sourceMinimap"
+              :toolbar-open="settings.sourceToolbarOpen"
+              @update:model-value="updateTabContent(activeTab.id, $event)"
+              @save="handleSaveActiveTab"
+              @toc-change="handleTocChange"
+              @active-heading-change="activeHeadingId = $event"
+              @contextmenu="handleContentContextMenu"
+              @update:settings="updateSettings"
+              @open-link="handleRelativeLink"
+            />
+            <template #fallback>
+              <div
+                class="flex flex-1 items-center justify-center text-[13px] text-[var(--vellum-ink-secondary)]"
+              >
+                正在按需加载源码编辑器...
+              </div>
+            </template>
+          </Suspense>
+
           <Suspense v-else>
             <MarkdownEditor
-              :key="activeTab.id"
+              ref="richEditorRef"
+              :key="`rich-${activeTab.id}`"
               :model-value="activeTab.content"
               :base-dir="activeTab.baseDir"
               :file-path="activeTab.path"
+              :toolbar-open="settings.sourceToolbarOpen"
               @update:model-value="updateTabContent(activeTab.id, $event)"
               @save="handleSaveActiveTab"
+              @open-relative-link="handleRelativeLink"
               @contextmenu="handleContentContextMenu"
             />
             <template #fallback>
               <div
                 class="flex flex-1 items-center justify-center text-[13px] text-[var(--vellum-ink-secondary)]"
               >
-                正在按需加载编辑器内核...
+                正在按需加载富文本编辑器...
               </div>
             </template>
           </Suspense>

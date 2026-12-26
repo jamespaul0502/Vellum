@@ -227,4 +227,100 @@ describe('MarkdownEditor WYSIWYG roundtrip serialization', () => {
 
     wrapper.unmount();
   });
+
+  it('supports applyFormat, insertTemplate, mode="rich" context menu, and Ctrl+Click link navigation', async () => {
+    const wrapper = mount(MarkdownEditor, {
+      props: {
+        modelValue: 'See [Guide](./guide.md#intro) for details.',
+        baseDir: 'D:\\Docs',
+        filePath: 'D:\\Docs\\index.md',
+        toolbarOpen: true,
+      },
+      global: {
+        stubs: {
+          BubbleMenu: {
+            name: 'BubbleMenu',
+            props: ['shouldShow'],
+            template: '<div><slot /></div>',
+          },
+        },
+      },
+    });
+
+    await nextTick();
+    await nextTick();
+
+    expect(wrapper.find('.vellum-editor-shell').classes()).toContain('has-floating-toolbar');
+
+    // Ctrl+Click on link emits open-relative-link
+    const anchor = wrapper.find('a[href="./guide.md#intro"]');
+    expect(anchor.exists()).toBe(true);
+    await anchor.trigger('click', { ctrlKey: true });
+    expect(wrapper.emitted('open-relative-link')).toEqual([['./guide.md#intro']]);
+
+    // BubbleMenu shows for collapsed cursor inside an active link
+    const bubbleStub = wrapper.findComponent({ name: 'BubbleMenu' });
+    expect(bubbleStub.exists()).toBe(true);
+    const shouldShow = bubbleStub.props('shouldShow') as (args: {
+      editor: { isEditable: boolean; isActive: (name: string) => boolean };
+      state: { doc: { textBetween: () => string } };
+      from: number;
+      to: number;
+    }) => boolean;
+    expect(typeof shouldShow).toBe('function');
+    expect(
+      shouldShow({
+        editor: { isEditable: true, isActive: (name) => name === 'link' },
+        state: { doc: { textBetween: () => '' } },
+        from: 5,
+        to: 5,
+      }),
+    ).toBe(true);
+    expect(
+      shouldShow({
+        editor: { isEditable: true, isActive: () => false },
+        state: { doc: { textBetween: () => '' } },
+        from: 5,
+        to: 5,
+      }),
+    ).toBe(false);
+
+    // Document contextmenu passes mode: 'rich'
+    await wrapper.find('.vellum-editor-shell').trigger('contextmenu');
+    const ctxEvents = wrapper.emitted('contextmenu') as Array<[{ target: { kind: string; mode?: string } }]>;
+    expect(ctxEvents?.[0]?.[0]?.target.kind).toBe('document');
+    expect(ctxEvents?.[0]?.[0]?.target.mode).toBe('rich');
+
+    // Exposed insertTemplate & applyFormat work cleanly
+    const vm = wrapper.vm as unknown as {
+      getMarkdown: () => string;
+      applyFormat: (cmd: string) => void;
+      insertTemplate: (id: string, options?: { rows?: number; cols?: number; language?: string }) => void;
+    };
+
+    vm.insertTemplate('frontmatter');
+    await nextTick();
+    expect(vm.getMarkdown()).toMatch(/^---\ntitle: 文档标题/);
+
+    vm.insertTemplate('mermaid');
+    await nextTick();
+    expect(vm.getMarkdown()).toContain('```mermaid');
+
+    vm.insertTemplate('callout-note');
+    await nextTick();
+    expect(vm.getMarkdown()).toMatch(/>\s*\\?\[!NOTE\\?\]/);
+
+    vm.insertTemplate('math');
+    await nextTick();
+    expect(vm.getMarkdown()).toContain('E = mc^2');
+
+    vm.insertTemplate('table', { rows: 2, cols: 2 });
+    await nextTick();
+    expect(vm.getMarkdown()).toContain('| --- | --- |');
+
+    vm.applyFormat('heading-2');
+    await nextTick();
+
+    wrapper.unmount();
+  });
 });

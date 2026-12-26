@@ -266,6 +266,55 @@ describe('markdownRenderer', () => {
     });
   });
 
+  describe('local path hyperlinks and wiki-links', () => {
+    it('preserves file:/// and Windows drive path links while stripping dangerous URIs', () => {
+      const md = [
+        '[Local File URI](file:///D:/Docs/guide.md#intro)',
+        '[Windows Slash](C:/Docs/notes.md)',
+        '[Windows Backslash](D:\\Docs\\readme.md)',
+        '[XSS Link](javascript:alert(1))',
+        '<a href="javascript:alert(2)">Raw JS</a>',
+        '<a href="vbscript:msgbox(1)">Raw VBS</a>',
+        '<a href="data:text/html,<script>alert(1)</script>">Raw Data</a>',
+      ].join('\n\n');
+
+      const { html } = renderMarkdown(md);
+      expect(html).toContain('href="file:///D:/Docs/guide.md#intro"');
+      expect(html).toContain('href="C:/Docs/notes.md"');
+      expect(html).toContain('href="D:%5CDocs%5Creadme.md"');
+      // Markdown javascript: link is not turned into an anchor; raw HTML dangerous hrefs are stripped
+      expect(html).not.toMatch(/href\s*=\s*["']\s*javascript:/i);
+      expect(html).not.toMatch(/href\s*=\s*["']\s*vbscript:/i);
+      expect(html).not.toMatch(/href\s*=\s*["']\s*data:text\/html/i);
+      expect(html).toContain('<a>Raw JS</a>');
+      expect(html).toContain('<a>Raw VBS</a>');
+      expect(html).toContain('<a>Raw Data</a>');
+    });
+
+    it('renders [[wikilink]] and [[target|label]] as clickable links outside code spans/blocks', () => {
+      const md = [
+        'See [[docs/guide.md]] and [[README.md#L12|View README line 12]].',
+        '',
+        'Inline code `[[not-a-wikilink]]` stays literal.',
+        '',
+        '```md',
+        '[[also-not-a-wikilink]]',
+        '```',
+      ].join('\n');
+
+      const { html } = renderMarkdown(md);
+      expect(html).toContain(
+        '<a class="vellum-wikilink" href="docs/guide.md" data-relative-href="docs/guide.md">docs/guide.md</a>',
+      );
+      expect(html).toContain(
+        '<a class="vellum-wikilink" href="README.md#L12" data-relative-href="README.md#L12">View README line 12</a>',
+      );
+      expect(html).toContain('<code>[[not-a-wikilink]]</code>');
+      expect(html).not.toContain('href="not-a-wikilink"');
+      expect(html).not.toContain('href="also-not-a-wikilink"');
+    });
+  });
+
   describe('lazy-loading architecture guard', () => {
     it('does not eagerly import katex or mermaid at top level', () => {
       const sourcePath = resolve(process.cwd(), 'src/services/markdownRenderer.ts');

@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   BookOpen,
   CaseSensitive,
+  Code2,
   Copy,
   Eye,
   EyeOff,
@@ -16,7 +17,7 @@ import {
   Square,
   X,
 } from 'lucide-vue-next';
-import type { FontFamilyMode, ReaderSettings, TabState, ThemeMode } from '@/types/vellum';
+import type { FontFamilyMode, ReaderSettings, TabMode, TabState, ThemeMode } from '@/types/vellum';
 
 const props = defineProps<{
   tabs: TabState[];
@@ -34,6 +35,7 @@ const emit = defineEmits<{
   (e: 'select-tab', id: string): void;
   (e: 'close-tab', id: string): void;
   (e: 'tab-contextmenu', payload: { event: MouseEvent; tab: TabState; index: number }): void;
+  (e: 'set-mode', mode: TabMode): void;
   (e: 'toggle-mode'): void;
   (e: 'toggle-focus'): void;
   (e: 'update-settings', patch: Partial<ReaderSettings>): void;
@@ -87,6 +89,11 @@ function onTabContextMenu(event: MouseEvent, tab: TabState, index: number) {
   event.preventDefault();
   event.stopPropagation();
   emit('tab-contextmenu', { event, tab, index });
+}
+
+function handleSelectMode(mode: TabMode) {
+  if (!props.activeTab || props.activeTab.mode === mode) return;
+  emit('set-mode', mode);
 }
 
 function stepFontSize(delta: number) {
@@ -241,40 +248,57 @@ onBeforeUnmount(() => {
         <span>保存</span>
       </button>
 
-      <!-- Read / Edit Mode Segmented Control -->
+      <!-- 3-Way Mode Segmented Control: Read / Source / Rich -->
       <div
         v-if="activeTab"
         class="flex h-[26px] items-center rounded-[8px] bg-[var(--vellum-surface-hover)] p-[2px]"
         role="group"
-        aria-label="阅读与编辑模式切换"
+        aria-label="阅读、源码与富文本视图切换"
       >
         <button
           type="button"
-          class="flex h-[22px] items-center gap-1 rounded-[6px] px-2 text-[12px] font-medium transition-all active:scale-[0.97]"
+          class="flex h-[22px] items-center gap-1 rounded-[6px] px-1.5 text-[11.5px] font-medium transition-all active:scale-[0.97]"
           :class="
             activeTab.mode === 'read'
               ? 'bg-[var(--vellum-surface-elevated)] text-[var(--vellum-ink)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
               : 'text-[var(--vellum-ink-secondary)] hover:text-[var(--vellum-ink)]'
           "
+          :aria-pressed="activeTab.mode === 'read'"
           title="锁定阅读模式 (Ctrl+E)"
-          @click="activeTab.mode !== 'read' && emit('toggle-mode')"
+          @click="handleSelectMode('read')"
         >
-          <BookOpen :size="12.5" :stroke-width="1.75" />
+          <BookOpen :size="12" :stroke-width="1.8" />
           <span>阅读</span>
         </button>
         <button
           type="button"
-          class="flex h-[22px] items-center gap-1 rounded-[6px] px-2 text-[12px] font-medium transition-all active:scale-[0.97]"
+          class="flex h-[22px] items-center gap-1 rounded-[6px] px-1.5 text-[11.5px] font-medium transition-all active:scale-[0.97]"
           :class="
-            activeTab.mode === 'edit'
+            activeTab.mode === 'source'
               ? 'bg-[var(--vellum-surface-elevated)] text-[var(--vellum-accent)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
               : 'text-[var(--vellum-ink-secondary)] hover:text-[var(--vellum-ink)]'
           "
-          title="即时渲染编辑模式 (Ctrl+E)"
-          @click="activeTab.mode !== 'edit' && emit('toggle-mode')"
+          :aria-pressed="activeTab.mode === 'source'"
+          title="纯源码编辑视图 (Ctrl+E / Ctrl+Shift+E)"
+          @click="handleSelectMode('source')"
         >
-          <Pencil :size="12.5" :stroke-width="1.75" />
-          <span>编辑</span>
+          <Code2 :size="12" :stroke-width="1.8" />
+          <span>源码</span>
+        </button>
+        <button
+          type="button"
+          class="flex h-[22px] items-center gap-1 rounded-[6px] px-1.5 text-[11.5px] font-medium transition-all active:scale-[0.97]"
+          :class="
+            activeTab.mode === 'rich'
+              ? 'bg-[var(--vellum-surface-elevated)] text-[var(--vellum-accent)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+              : 'text-[var(--vellum-ink-secondary)] hover:text-[var(--vellum-ink)]'
+          "
+          :aria-pressed="activeTab.mode === 'rich'"
+          title="富文本编辑视图 (Ctrl+Shift+E)"
+          @click="handleSelectMode('rich')"
+        >
+          <Pencil :size="12" :stroke-width="1.8" />
+          <span>富文本</span>
         </button>
       </div>
 

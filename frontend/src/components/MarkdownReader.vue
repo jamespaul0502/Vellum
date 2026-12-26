@@ -151,11 +151,39 @@ async function copyCodeFromButton(btn: HTMLElement) {
 
 function scrollToHeading(id: string) {
   if (!proseRef.value || !scrollContainerRef.value) return;
-  const el = proseRef.value.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`);
+  let el = proseRef.value.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`);
+
+  if (!el) {
+    const normalizedSlug = id
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+    if (normalizedSlug) {
+      el = proseRef.value.querySelector<HTMLElement>(`[id="${CSS.escape(normalizedSlug)}"]`);
+    }
+  }
+
+  if (!el) {
+    const targetLower = id.trim().toLowerCase();
+    const headings = Array.from(
+      proseRef.value.querySelectorAll<HTMLElement>('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]'),
+    );
+    el =
+      headings.find(
+        (h) =>
+          h.id.toLowerCase() === targetLower ||
+          (h.textContent ?? '').trim().toLowerCase() === targetLower,
+      ) ?? null;
+  }
+
   if (!el) return;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  lastEmittedHeadingId = id;
-  emit('active-heading-change', id);
+  const resolvedId = el.id || id;
+  lastEmittedHeadingId = resolvedId;
+  emit('active-heading-change', resolvedId);
 }
 
 function handleProseClick(event: MouseEvent) {
@@ -194,8 +222,17 @@ function handleProseClick(event: MouseEvent) {
   event.preventDefault();
 
   if (href.startsWith('#')) {
-    const id = decodeURIComponent(href.slice(1));
-    scrollToHeading(id);
+    if (/^#L\d+(?:-L?\d+)?$/i.test(href)) {
+      emit('open-relative-link', href);
+      return;
+    }
+    let decodedId = href.slice(1);
+    try {
+      decodedId = decodeURIComponent(decodedId);
+    } catch {
+      // Keep raw fragment if malformed percent-encoding
+    }
+    scrollToHeading(decodedId);
     return;
   }
 

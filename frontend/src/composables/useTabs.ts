@@ -8,6 +8,7 @@ import {
 } from '@/services/tauriApi';
 import type {
   DirEntryNode,
+  EditViewMode,
   FileChangedEvent,
   StartupPayload,
   TabMode,
@@ -234,10 +235,10 @@ export function useTabs() {
     tab.mode = mode;
   }
 
-  function toggleActiveTabMode(): void {
+  function toggleActiveTabMode(preferredEditView: EditViewMode = 'source'): void {
     const tab = activeTab.value;
     if (!tab) return;
-    tab.mode = tab.mode === 'read' ? 'edit' : 'read';
+    tab.mode = tab.mode === 'read' ? preferredEditView : 'read';
   }
 
   function updateTabContent(id: string, content: string): void {
@@ -292,6 +293,8 @@ export function useTabs() {
     const tab = findTabByPath(event.path);
     if (!tab) return;
 
+    // Only silently reload in clean 'read' mode; any edit mode ('source' | 'rich')
+    // or dirty tab flags an external change without overwriting user state.
     if (tab.mode === 'read' && !tab.isDirty) {
       try {
         const doc = await readMarkdownFile(tab.path);

@@ -1,5 +1,12 @@
 import { ref, shallowRef } from 'vue';
-import type { ContextMenuItem, ContextMenuTarget } from '@/types/vellum';
+import type {
+  ContextMenuItem,
+  ContextMenuTarget,
+  EditViewMode,
+  EditorFormatCommand,
+  InsertTemplateOptions,
+  MarkdownTemplateId,
+} from '@/types/vellum';
 
 export interface ContextMenuHandlers {
   // selection
@@ -13,7 +20,7 @@ export interface ContextMenuHandlers {
   openLightbox?: (src: string, alt?: string) => void;
   copyImagePath?: (path: string) => void | Promise<void>;
   revealInExplorer?: (path: string) => void | Promise<void>;
-  // document
+  // document & editor
   toggleMode?: () => void;
   saveDocument?: () => void | Promise<void>;
   toggleSidebar?: () => void;
@@ -21,6 +28,11 @@ export interface ContextMenuHandlers {
   reloadDocument?: () => void | Promise<void>;
   exportHtml?: () => void | Promise<void>;
   printPdf?: () => void;
+  insertTemplate?: (id: MarkdownTemplateId, options?: InsertTemplateOptions) => void;
+  applyFormat?: (cmd: EditorFormatCommand) => void;
+  switchEditView?: (view: EditViewMode) => void;
+  openFindReplace?: () => void;
+  alignTable?: () => void;
   // tab
   closeTab?: (tabId: string) => void;
   closeOtherTabs?: (tabId: string) => void;
@@ -36,6 +48,8 @@ export interface ContextMenuHandlers {
 }
 
 const VIEWPORT_MARGIN = 8;
+const SUBMENU_GAP = 4;
+const SUBMENU_TOP_OFFSET = 5;
 
 async function writeClipboardFallback(text: string): Promise<void> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -83,6 +97,150 @@ export function computeMenuPosition(
 }
 
 /**
+ * Computes nested flyout submenu placement relative to its parent menu row.
+ * Opens to the right by default, flips to the left if overflowing the viewport's
+ * right edge, and clamps top/bottom within an 8px safety margin.
+ */
+export function computeSubmenuPosition(
+  anchorRect: { left: number; right: number; top: number; bottom: number },
+  submenuWidth: number,
+  submenuHeight: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): { x: number; y: number; placement: 'right' | 'left' } {
+  const maxX = Math.max(VIEWPORT_MARGIN, viewportWidth - submenuWidth - VIEWPORT_MARGIN);
+  const maxY = Math.max(VIEWPORT_MARGIN, viewportHeight - submenuHeight - VIEWPORT_MARGIN);
+
+  const rightCandidate = anchorRect.right + SUBMENU_GAP;
+  const leftCandidate = anchorRect.left - submenuWidth - SUBMENU_GAP;
+
+  let placement: 'right' | 'left' = 'right';
+  let nextX = rightCandidate;
+
+  if (rightCandidate + submenuWidth + VIEWPORT_MARGIN > viewportWidth) {
+    placement = 'left';
+    nextX = leftCandidate;
+    if (nextX < VIEWPORT_MARGIN) {
+      nextX = VIEWPORT_MARGIN;
+    }
+  }
+  nextX = Math.min(Math.max(nextX, VIEWPORT_MARGIN), maxX);
+
+  const rawY = anchorRect.top - SUBMENU_TOP_OFFSET;
+  const nextY = Math.min(Math.max(rawY, VIEWPORT_MARGIN), maxY);
+
+  return {
+    x: Math.round(nextX),
+    y: Math.round(nextY),
+    placement,
+  };
+}
+
+function buildEditTemplateSubmenu(handlers: ContextMenuHandlers): ContextMenuItem {
+  return {
+    type: 'submenu',
+    id: 'edit-insert-template',
+    label: '插入模板',
+    icon: 'Sparkles',
+    disabled: !handlers.insertTemplate,
+    children: [
+      {
+        id: 'tpl-table',
+        label: '表格 (3×3)',
+        icon: 'Table',
+        action: () => handlers.insertTemplate?.('table', { rows: 3, cols: 3 }),
+      },
+      {
+        id: 'tpl-code-block',
+        label: '代码块',
+        icon: 'FileCode2',
+        action: () => handlers.insertTemplate?.('code-block'),
+      },
+      {
+        id: 'tpl-blockquote',
+        label: '引用块',
+        icon: 'Quote',
+        action: () => handlers.insertTemplate?.('blockquote'),
+      },
+      {
+        id: 'tpl-task-list',
+        label: '任务清单',
+        icon: 'CheckSquare',
+        action: () => handlers.insertTemplate?.('task-list'),
+      },
+      {
+        id: 'tpl-callout',
+        label: '提示块 (Callout)',
+        icon: 'Info',
+        action: () => handlers.insertTemplate?.('callout-note'),
+      },
+      {
+        id: 'tpl-mermaid',
+        label: 'Mermaid 图表',
+        icon: 'GitBranch',
+        action: () => handlers.insertTemplate?.('mermaid'),
+      },
+      {
+        id: 'tpl-math',
+        label: '数学公式块',
+        icon: 'Sigma',
+        action: () => handlers.insertTemplate?.('math'),
+      },
+    ],
+  };
+}
+
+function buildSelectionFormatSubmenu(
+  selectedText: string,
+  handlers: ContextMenuHandlers,
+): ContextMenuItem {
+  return {
+    type: 'submenu',
+    id: 'selection-format-wrap',
+    label: '格式包裹',
+    icon: 'Edit3',
+    disabled: !selectedText,
+    children: [
+      {
+        id: 'selection-fmt-bold',
+        label: '加粗',
+        shortcut: 'Ctrl+B',
+        icon: 'Bold',
+        action: () => handlers.applyFormat?.('bold'),
+      },
+      {
+        id: 'selection-fmt-italic',
+        label: '斜体',
+        shortcut: 'Ctrl+I',
+        icon: 'Italic',
+        action: () => handlers.applyFormat?.('italic'),
+      },
+      {
+        id: 'selection-fmt-strikethrough',
+        label: '删除线',
+        shortcut: 'Ctrl+Shift+X',
+        icon: 'Strikethrough',
+        action: () => handlers.applyFormat?.('strikethrough'),
+      },
+      {
+        id: 'selection-fmt-inline-code',
+        label: '行内代码',
+        shortcut: 'Ctrl+`',
+        icon: 'Code',
+        action: () => handlers.applyFormat?.('inline-code'),
+      },
+      {
+        id: 'selection-fmt-link',
+        label: '插入链接',
+        shortcut: 'Ctrl+K',
+        icon: 'Link',
+        action: () => handlers.applyFormat?.('link'),
+      },
+    ],
+  };
+}
+
+/**
  * Dynamically builds the context menu items for all 6 Vellum right-click targets:
  * selection, code, image, document, tab, and fileTree.
  */
@@ -94,7 +252,9 @@ export function buildContextMenuItems(
     case 'selection': {
       const selectedText = target.selectedText;
       const markdownText = target.markdownText ?? selectedText;
-      return [
+      const isEditSelection = target.mode === 'source' || target.mode === 'rich';
+
+      const items: ContextMenuItem[] = [
         {
           id: 'selection-copy',
           label: '复制',
@@ -116,6 +276,13 @@ export function buildContextMenuItems(
               ? handlers.copyMarkdown(markdownText)
               : writeClipboardFallback(markdownText),
         },
+      ];
+
+      if (isEditSelection && handlers.applyFormat) {
+        items.push(buildSelectionFormatSubmenu(selectedText, handlers));
+      }
+
+      items.push(
         { type: 'separator', id: 'selection-sep-1' },
         {
           id: 'selection-find',
@@ -125,7 +292,9 @@ export function buildContextMenuItems(
           disabled: !selectedText || !handlers.findInDocument,
           action: () => handlers.findInDocument?.(selectedText),
         },
-      ];
+      );
+
+      return items;
     }
 
     case 'code': {
@@ -190,27 +359,70 @@ export function buildContextMenuItems(
     }
 
     case 'document': {
-      const isEditMode = target.mode === 'edit';
+      const isSourceMode = target.mode === 'source';
+      const isRichMode = target.mode === 'rich';
+      const isEditMode = isSourceMode || isRichMode;
       const hasFilePath = Boolean(target.filePath);
-      const items: ContextMenuItem[] = [
-        {
+      const items: ContextMenuItem[] = [];
+
+      if (isEditMode) {
+        items.push(buildEditTemplateSubmenu(handlers));
+
+        if (isSourceMode) {
+          items.push(
+            {
+              id: 'edit-align-table',
+              label: '对齐当前表格',
+              icon: 'AlignJustify',
+              disabled: !handlers.alignTable,
+              action: () => handlers.alignTable?.(),
+            },
+            {
+              id: 'edit-find-replace',
+              label: '查找与替换',
+              shortcut: 'Ctrl+H',
+              icon: 'Search',
+              disabled: !handlers.openFindReplace,
+              action: () => handlers.openFindReplace?.(),
+            },
+          );
+        }
+
+        items.push(
+          { type: 'separator', id: 'doc-sep-edit' },
+          {
+            id: 'doc-switch-edit-view',
+            label: isSourceMode ? '切换到富文本视图' : '切换到源码视图',
+            shortcut: 'Ctrl+Shift+E',
+            icon: isSourceMode ? 'FileEdit' : 'Code2',
+            disabled: !handlers.switchEditView,
+            action: () => handlers.switchEditView?.(isSourceMode ? 'rich' : 'source'),
+          },
+          {
+            id: 'doc-toggle-mode',
+            label: '切换到阅读模式',
+            shortcut: 'Ctrl+E',
+            icon: 'BookOpen',
+            disabled: !handlers.toggleMode,
+            action: () => handlers.toggleMode?.(),
+          },
+          {
+            id: 'doc-save',
+            label: '保存文档',
+            shortcut: 'Ctrl+S',
+            icon: 'Save',
+            disabled: !handlers.saveDocument,
+            action: () => handlers.saveDocument?.(),
+          },
+        );
+      } else {
+        items.push({
           id: 'doc-toggle-mode',
           label: '切换编辑/阅读',
           shortcut: 'Ctrl+E',
           icon: 'Edit3',
           disabled: !handlers.toggleMode,
           action: () => handlers.toggleMode?.(),
-        },
-      ];
-
-      if (isEditMode) {
-        items.push({
-          id: 'doc-save',
-          label: '保存文档',
-          shortcut: 'Ctrl+S',
-          icon: 'Save',
-          disabled: !handlers.saveDocument,
-          action: () => handlers.saveDocument?.(),
         });
       }
 

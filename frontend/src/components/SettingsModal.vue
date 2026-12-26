@@ -2,10 +2,12 @@
 import { onUnmounted, ref, watch } from 'vue';
 import {
   CheckCircle2,
+  Code2,
   ExternalLink,
   Laptop,
   Monitor,
   Palette,
+  Pencil,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
@@ -15,6 +17,7 @@ import {
 } from 'lucide-vue-next';
 import type {
   ContextMenuStatus,
+  EditViewMode,
   FontFamilyMode,
   ReaderSettings,
   ThemeMode,
@@ -63,6 +66,28 @@ const FONT_OPTIONS: Array<{ value: FontFamilyMode; label: string; sample: string
   { value: 'sans', label: '无衬线', sample: 'Aa' },
   { value: 'serif', label: '衬线体', sample: 'Aa' },
   { value: 'mono', label: '等宽', sample: 'Aa' },
+];
+
+const EDIT_VIEW_OPTIONS: Array<{ value: EditViewMode; label: string }> = [
+  { value: 'source', label: '纯源码 (默认)' },
+  { value: 'rich', label: '富文本' },
+];
+
+const SOURCE_TOGGLE_OPTIONS: Array<{
+  key:
+    | 'sourceLineNumbers'
+    | 'sourceWordWrap'
+    | 'sourceCentered'
+    | 'sourceMinimap'
+    | 'sourceToolbarOpen';
+  label: string;
+  hint: string;
+}> = [
+  { key: 'sourceLineNumbers', label: '显示行号', hint: '在源码左侧显示行号标尺' },
+  { key: 'sourceWordWrap', label: '自动换行', hint: '长行自动折行，避免横向滚动' },
+  { key: 'sourceCentered', label: '居中限宽画布', hint: '按正文最大宽度居中显示源码' },
+  { key: 'sourceMinimap', label: '右侧代码缩略图', hint: '显示文档全局鸟瞰与视口滑块' },
+  { key: 'sourceToolbarOpen', label: '进入编辑时展开浮动工具栏', hint: '在编辑画布顶部默认展开快捷工具栏' },
 ];
 
 function showToast(kind: 'success' | 'error', message: string) {
@@ -319,6 +344,59 @@ onUnmounted(() => {
                     @input="onMaxWidthInput"
                   />
                 </label>
+              </div>
+
+              <!-- Source Editor Settings Section -->
+              <div class="vellum-setting-block">
+                <div class="vellum-block-label">源码编辑视图</div>
+                <div class="vellum-sliders-card vellum-source-card">
+                  <div class="vellum-switch-row vellum-default-view-row">
+                    <div class="vellum-switch-copy">
+                      <span class="vellum-switch-label">默认编辑视图</span>
+                      <span class="vellum-switch-hint">按 Ctrl+E 进入编辑时优先打开的视图</span>
+                    </div>
+                    <div class="vellum-inline-segmented" role="radiogroup" aria-label="默认编辑视图">
+                      <button
+                        v-for="opt in EDIT_VIEW_OPTIONS"
+                        :key="opt.value"
+                        type="button"
+                        role="radio"
+                        :aria-checked="settings.defaultEditView === opt.value"
+                        class="vellum-inline-seg-btn"
+                        :class="{ 'is-active': settings.defaultEditView === opt.value }"
+                        @click="updateSetting('defaultEditView', opt.value)"
+                      >
+                        <Code2 v-if="opt.value === 'source'" :size="12.5" :stroke-width="1.8" />
+                        <Pencil v-else :size="12.5" :stroke-width="1.8" />
+                        <span>{{ opt.label }}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="vellum-card-divider" />
+
+                  <div
+                    v-for="toggle in SOURCE_TOGGLE_OPTIONS"
+                    :key="toggle.key"
+                    class="vellum-switch-row"
+                  >
+                    <div class="vellum-switch-copy">
+                      <span class="vellum-switch-label">{{ toggle.label }}</span>
+                      <span class="vellum-switch-hint">{{ toggle.hint }}</span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      :aria-checked="settings[toggle.key]"
+                      :aria-label="toggle.label"
+                      class="vellum-switch"
+                      :class="{ 'is-on': settings[toggle.key] }"
+                      @click="updateSetting(toggle.key, !settings[toggle.key])"
+                    >
+                      <span class="vellum-switch-thumb" />
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <div class="vellum-footer-row">
@@ -767,6 +845,123 @@ onUnmounted(() => {
   width: 100%;
   accent-color: var(--vellum-accent, #0066cc);
   cursor: pointer;
+}
+
+.vellum-source-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.vellum-default-view-row {
+  flex-wrap: wrap;
+}
+
+.vellum-card-divider {
+  height: 1px;
+  background: var(--vellum-border-subtle, rgba(0, 0, 0, 0.06));
+}
+
+:global([data-resolved-theme="dark"]) .vellum-card-divider {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.vellum-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vellum-switch-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vellum-switch-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vellum-ink, #1d1d1f);
+}
+
+.vellum-switch-hint {
+  font-size: 11.5px;
+  color: var(--vellum-ink-secondary, #6e6e73);
+}
+
+.vellum-inline-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--vellum-surface-hover, rgba(128, 128, 128, 0.1));
+}
+
+.vellum-inline-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--vellum-ink-secondary, #6e6e73);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 90ms ease;
+}
+
+.vellum-inline-seg-btn:active {
+  transform: scale(0.97);
+}
+
+.vellum-inline-seg-btn.is-active {
+  background: var(--vellum-surface-elevated, #ffffff);
+  color: var(--vellum-accent, #0066cc);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+:global([data-resolved-theme="dark"]) .vellum-inline-seg-btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--vellum-accent, #2997ff);
+}
+
+.vellum-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border: none;
+  border-radius: 9999px;
+  background: rgba(120, 120, 128, 0.28);
+  cursor: pointer;
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vellum-switch.is-on {
+  background: var(--vellum-accent, #0066cc);
+}
+
+:global([data-resolved-theme="dark"]) .vellum-switch.is-on {
+  background: var(--vellum-accent, #2997ff);
+}
+
+.vellum-switch-thumb {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  transform: translateX(0);
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vellum-switch.is-on .vellum-switch-thumb {
+  transform: translateX(16px);
 }
 
 .vellum-footer-row {

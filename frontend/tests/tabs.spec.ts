@@ -18,6 +18,7 @@ vi.mock('@/services/tauriApi', () => ({
 }));
 
 import { getDirName, getFileName, normalizePathKey, useTabs } from '@/composables/useTabs';
+import { DEFAULT_READER_SETTINGS, useSettings } from '@/composables/useSettings';
 
 function makeDoc(path: string, content: string, mtimeMs = 1000): FileDocument {
   return {
@@ -117,14 +118,38 @@ describe('useTabs multi-tab workflow', () => {
     expect(tab?.mtimeMs).toBe(200);
   });
 
-  it('sets externalChanged conflict flag in dirty edit mode without overwriting user edits', async () => {
+  it('toggles active tab mode between read and preferred edit view (source or rich)', async () => {
+    mockApi.readMarkdownFile.mockResolvedValue(makeDoc('D:\\Docs\\toggle.md', '# Toggle', 100));
+
+    const store = useTabs();
+    const tab = await store.openFile('D:\\Docs\\toggle.md');
+    expect(tab?.mode).toBe('read');
+
+    // Default toggle enters 'source'
+    store.toggleActiveTabMode();
+    expect(tab?.mode).toBe('source');
+
+    // Toggling from any edit mode returns to 'read'
+    store.toggleActiveTabMode('rich');
+    expect(tab?.mode).toBe('read');
+
+    // Explicit preferred edit view enters 'rich'
+    store.toggleActiveTabMode('rich');
+    expect(tab?.mode).toBe('rich');
+
+    // Toggling from 'rich' returns to 'read'
+    store.toggleActiveTabMode('source');
+    expect(tab?.mode).toBe('read');
+  });
+
+  it('sets externalChanged conflict flag in source and rich edit modes without overwriting', async () => {
     mockApi.readMarkdownFile
       .mockResolvedValueOnce(makeDoc('D:\\Docs\\edit.md', 'Original', 100))
       .mockResolvedValueOnce(makeDoc('D:\\Docs\\edit.md', 'Disk updated', 300));
 
     const store = useTabs();
     const tab = await store.openFile('D:\\Docs\\edit.md');
-    store.setTabMode(tab!.id, 'edit');
+    store.setTabMode(tab!.id, 'source');
     store.updateTabContent(tab!.id, 'Unsaved local draft');
 
     await store.handleExternalFileChanged({ path: 'D:\\Docs\\edit.md', mtimeMs: 300 });
@@ -138,12 +163,17 @@ describe('useTabs multi-tab workflow', () => {
     expect(tab?.externalChanged).toBe(false);
     expect(tab?.content).toBe('Unsaved local draft');
 
-    // Explicit reload replaces content from disk and clears dirty
+    // Even a clean tab in 'rich' edit mode flags externalChanged rather than yanking cursor
     await store.reloadTab(tab!.id);
     expect(tab?.content).toBe('Disk updated');
     expect(tab?.savedContent).toBe('Disk updated');
     expect(tab?.isDirty).toBe(false);
     expect(tab?.externalChanged).toBe(false);
+
+    store.setTabMode(tab!.id, 'rich');
+    await store.handleExternalFileChanged({ path: 'D:\\Docs\\edit.md', mtimeMs: 400 });
+    expect(tab?.externalChanged).toBe(true);
+    expect(mockApi.readMarkdownFile).toHaveBeenCalledTimes(2);
   });
 
   it('guards closing dirty tabs unless force=true and unwatches on close', async () => {
@@ -189,5 +219,63 @@ describe('useTabs multi-tab workflow', () => {
     expect(othersRes.dirtyIds).toEqual([t3.id]);
     expect(store.tabs.value.map((t) => t.id)).toEqual([t2.id, t3.id]);
     expect(store.activeTabId.value).toBe(t2.id);
+  });
+});
+
+describe('useSettings source editor preferences', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('provides defaults and validates/persists new edit view & source editor fields', async () => {
+    expect(DEFAULT_READER_SETTINGS.defaultEditView).toBe('source');
+    expect(DEFAULT_READER_SETTINGS.sourceLineNumbers).toBe(false);
+    expect(DEFAULT_READER_SETTINGS.sourceWordWrap).toBe(true);
+    expect(DEFAULT_READER_SETTINGS.sourceCentered).toBe(false);
+    expect(DEFAULT_READER_SETTINGS.sourceMinimap).toBe(true);
+    expect(DEFAULT_READER_SETTINGS.sourceToolbarOpen).toBe(true);
+
+    const store = useSettings();
+    store.updateSettings({
+      defaultEditView: 'rich',
+      sourceLineNumbers: true,
+      sourceWordWrap: false,
+      sourceCentered: true,
+      sourceMinimap: false,
+      sourceToolbarOpen: false,
+    });
+
+    // Wait a microtask for reactive watch persistence
+    await Promise.resolve();
+
+    const reloaded = useSettings();
+    expect(reloaded.settings.defaultEditView).toBe('rich');
+    expect(reloaded.settings.sourceLineNumbers).toBe(true);
+    expect(reloaded.settings.sourceWordWrap).toBe(false);
+    expect(reloaded.settings.sourceCentered).toBe(true);
+    expect(reloaded.settings.sourceMinimap).toBe(false);
+    expect(reloaded.settings.sourceToolbarOpen).toBe(false);
+  });
+
+  it('falls back to defaults when persisted values are invalid', () => {
+    window.localStorage.setItem(
+      'vellum:reader-settings:v1',
+      JSON.stringify({
+        defaultEditView: 'invalid-mode',
+        sourceLineNumbers: 'yes',
+        sourceWordWrap: 123,
+        sourceCentered: null,
+        sourceMinimap: 'no',
+        sourceToolbarOpen: 0,
+      }),
+    );
+
+    const store = useSettings();
+    expect(store.settings.defaultEditView).toBe('source');
+    expect(store.settings.sourceLineNumbers).toBe(false);
+    expect(store.settings.sourceWordWrap).toBe(true);
+    expect(store.settings.sourceCentered).toBe(false);
+    expect(store.settings.sourceMinimap).toBe(true);
+    expect(store.settings.sourceToolbarOpen).toBe(true);
   });
 });

@@ -18,6 +18,7 @@ import {
   ChevronDown,
   ChevronRight,
   Code,
+  ExternalLink,
   FileCode2,
   Heading1,
   Heading2,
@@ -30,7 +31,12 @@ import {
   Unlink,
   X,
 } from 'lucide-vue-next';
-import type { ContextMenuTarget } from '@/types/vellum';
+import type {
+  ContextMenuTarget,
+  EditorFormatCommand,
+  InsertTemplateOptions,
+  MarkdownTemplateId,
+} from '@/types/vellum';
 import { toAssetUrl } from '@/services/tauriApi';
 import {
   extractFrontmatterInner,
@@ -39,16 +45,19 @@ import {
   replaceFrontmatterInner,
   splitFrontmatter,
 } from '@/utils/frontmatter';
+import { buildMarkdownTemplate } from '@/utils/markdownTemplates';
 
 const props = defineProps<{
   modelValue: string;
   baseDir: string;
   filePath: string;
+  toolbarOpen?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void;
   (e: 'save'): void;
+  (e: 'open-relative-link', href: string): void;
   (e: 'contextmenu', payload: { event: MouseEvent; target: ContextMenuTarget }): void;
 }>();
 
@@ -310,8 +319,8 @@ function shouldShowBubbleMenu({
 }): boolean {
   if (linkInputActive.value) return true;
   if (!ed.isEditable) return false;
-  if (from === to) return false;
   if (ed.isActive('codeBlock') || ed.isActive('image')) return false;
+  if (from === to) return ed.isActive('link');
   return state.doc.textBetween(from, to, ' ').trim().length > 0;
 }
 
@@ -333,10 +342,248 @@ function applyLink() {
   const url = linkUrlInput.value.trim();
   if (!url) {
     ed.chain().focus().extendMarkRange('link').unsetLink().run();
+  } else if (ed.state.selection.empty && !ed.isActive('link')) {
+    ed.chain()
+      .focus()
+      .insertContent({
+        type: 'text',
+        text: url,
+        marks: [{ type: 'link', attrs: { href: url } }],
+      })
+      .run();
   } else {
     ed.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
   }
   linkInputActive.value = false;
+}
+
+function openActiveLink() {
+  const ed = editor.value;
+  if (!ed) return;
+  const href = ((ed.getAttributes('link').href as string | undefined) ?? '').trim();
+  if (!href) return;
+  emit('open-relative-link', href);
+}
+
+function handleEditorClick(event: MouseEvent) {
+  if (!(event.ctrlKey || event.metaKey)) return;
+  const target = event.target as HTMLElement | null;
+  const anchor = target?.closest<HTMLAnchorElement>('a[href]');
+  if (!anchor) return;
+  const href = anchor.getAttribute('href')?.trim() ?? '';
+  if (!href) return;
+  event.preventDefault();
+  event.stopPropagation();
+  emit('open-relative-link', href);
+}
+
+function applyFormat(cmd: EditorFormatCommand) {
+  const ed = editor.value;
+  if (!ed) return;
+
+  switch (cmd) {
+    case 'heading-1':
+      ed.chain().focus().toggleHeading({ level: 1 }).run();
+      break;
+    case 'heading-2':
+      ed.chain().focus().toggleHeading({ level: 2 }).run();
+      break;
+    case 'heading-3':
+      ed.chain().focus().toggleHeading({ level: 3 }).run();
+      break;
+    case 'bold':
+      ed.chain().focus().toggleBold().run();
+      break;
+    case 'italic':
+      ed.chain().focus().toggleItalic().run();
+      break;
+    case 'strikethrough':
+      ed.chain().focus().toggleStrike().run();
+      break;
+    case 'inline-code':
+      ed.chain().focus().toggleCode().run();
+      break;
+    case 'blockquote':
+      ed.chain().focus().toggleBlockquote().run();
+      break;
+    case 'bullet-list':
+      ed.chain().focus().toggleBulletList().run();
+      break;
+    case 'ordered-list':
+      ed.chain().focus().toggleOrderedList().run();
+      break;
+    case 'task-list':
+      ed.chain().focus().toggleTaskList().run();
+      break;
+    case 'link':
+      openLinkEditor();
+      break;
+    case 'image':
+      ed.chain()
+        .focus()
+        .setImage({
+          src: 'https://example.com/image.png',
+          alt: '图片描述',
+        })
+        .run();
+      break;
+    case 'align-table':
+      // Rich editor tables are structured ProseMirror nodes; nothing to re-align.
+      break;
+  }
+}
+
+function insertTemplate(id: MarkdownTemplateId, options?: InsertTemplateOptions) {
+  const ed = editor.value;
+  if (!ed) return;
+
+  switch (id) {
+    case 'table': {
+      const safeRows = Math.max(2, Math.min(21, Math.trunc(options?.rows ?? 3)));
+      const safeCols = Math.max(1, Math.min(12, Math.trunc(options?.cols ?? 3)));
+      ed.chain().focus().insertTable({ rows: safeRows, cols: safeCols, withHeaderRow: true }).run();
+      break;
+    }
+
+    case 'code-block': {
+      const language = (options?.language ?? 'ts').trim();
+      ed.chain().focus().toggleCodeBlock({ language }).run();
+      break;
+    }
+
+    case 'blockquote':
+      ed.chain().focus().toggleBlockquote().run();
+      break;
+
+    case 'task-list':
+      ed.chain().focus().toggleTaskList().run();
+      break;
+
+    case 'hr':
+      ed.chain().focus().setHorizontalRule().run();
+      break;
+
+    case 'link':
+      if (!ed.state.selection.empty || ed.isActive('link')) {
+        openLinkEditor();
+      } else {
+        ed.chain()
+          .focus()
+          .insertContent({
+            type: 'text',
+            text: '链接文本',
+            marks: [{ type: 'link', attrs: { href: 'https://example.com' } }],
+          })
+          .run();
+      }
+      break;
+
+    case 'image':
+      ed.chain()
+        .focus()
+        .setImage({
+          src: 'https://example.com/image.png',
+          alt: '图片描述',
+        })
+        .run();
+      break;
+
+    case 'frontmatter': {
+      if (rawFrontmatter.value === null) {
+        const tmpl = buildMarkdownTemplate('frontmatter');
+        const eol = props.modelValue.includes('\r\n') ? '\r\n' : '\n';
+        const rawBlock = `${tmpl.text.replace(/\r?\n/g, eol)}${eol}${eol}`;
+        rawFrontmatter.value = rawBlock;
+        frontmatterInner.value = extractFrontmatterInner(rawBlock);
+        const full = getMarkdown();
+        lastSyncedValue.value = full;
+        emit('update:modelValue', full);
+      }
+      frontmatterExpanded.value = true;
+      break;
+    }
+
+    case 'mermaid':
+      ed.chain()
+        .focus()
+        .insertContent({
+          type: 'codeBlock',
+          attrs: { language: 'mermaid' },
+          content: [
+            {
+              type: 'text',
+              text: 'flowchart TD\n  A[开始] --> B[处理]\n  B --> C[结束]',
+            },
+          ],
+        })
+        .run();
+      break;
+
+    case 'math':
+      ed.chain()
+        .focus()
+        .insertContent({
+          type: 'paragraph',
+          content: [{ type: 'text', text: '$$\nE = mc^2\n$$' }],
+        })
+        .run();
+      break;
+
+    case 'callout-note':
+    case 'callout-tip':
+    case 'callout-warning': {
+      const labelMap = {
+        'callout-note': { tag: '[!NOTE]', body: '在此输入提示信息。' },
+        'callout-tip': { tag: '[!TIP]', body: '在此输入技巧或建议。' },
+        'callout-warning': { tag: '[!WARNING]', body: '在此输入警告或注意事项。' },
+      } as const;
+      const entry = labelMap[id];
+      ed.chain()
+        .focus()
+        .insertContent({
+          type: 'blockquote',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: `${entry.tag}\n${entry.body}` }],
+            },
+          ],
+        })
+        .run();
+      break;
+    }
+
+    case 'details':
+      ed.chain()
+        .focus()
+        .insertContent(buildMarkdownTemplate('details').text)
+        .run();
+      break;
+
+    case 'footnote':
+      ed.chain()
+        .focus()
+        .insertContent({
+          type: 'paragraph',
+          content: [{ type: 'text', text: '[^1]' }],
+        })
+        .insertContent({
+          type: 'paragraph',
+          content: [{ type: 'text', text: '[^1]: 脚注说明内容' }],
+        })
+        .run();
+      break;
+
+    case 'toc':
+      ed.chain()
+        .focus()
+        .insertContent({
+          type: 'paragraph',
+          content: [{ type: 'text', text: '[TOC]' }],
+        })
+        .run();
+      break;
+  }
 }
 
 function removeLink() {
@@ -368,6 +615,7 @@ function extractSelectionTarget(): ContextMenuTarget | null {
           kind: 'selection',
           selectedText,
           markdownText: selectedText,
+          mode: 'rich',
         };
       }
     }
@@ -378,6 +626,7 @@ function extractSelectionTarget(): ContextMenuTarget | null {
       kind: 'selection',
       selectedText: domSelection,
       markdownText: domSelection,
+      mode: 'rich',
     };
   }
   return null;
@@ -438,7 +687,7 @@ function handleContextMenu(event: MouseEvent) {
     target: {
       kind: 'document',
       filePath: props.filePath,
-      mode: 'edit',
+      mode: 'rich',
     },
   });
 }
@@ -450,12 +699,15 @@ onBeforeUnmount(() => {
 defineExpose({
   focus,
   getMarkdown,
+  applyFormat,
+  insertTemplate,
 });
 </script>
 
 <template>
   <div
     class="vellum-editor-shell"
+    :class="{ 'has-floating-toolbar': toolbarOpen }"
     @keydown="handleKeydown"
     @contextmenu.prevent.stop="handleContextMenu"
   >
@@ -626,6 +878,16 @@ defineExpose({
             <Link2 :size="14" :stroke-width="1.75" />
           </button>
           <button
+            v-if="editor.isActive('link')"
+            type="button"
+            class="vellum-bubble-btn vellum-bubble-open-link"
+            title="打开链接 (Ctrl+点击)"
+            @click="openActiveLink"
+          >
+            <ExternalLink :size="13" :stroke-width="1.75" />
+            <span>打开</span>
+          </button>
+          <button
             type="button"
             class="vellum-bubble-btn"
             :class="{ 'is-active': editor.isActive('bulletList') }"
@@ -647,7 +909,11 @@ defineExpose({
       </BubbleMenu>
 
       <!-- Typora-like WYSIWYG Canvas -->
-      <EditorContent :editor="editor" class="vellum-editor-content" />
+      <EditorContent
+        :editor="editor"
+        class="vellum-editor-content"
+        @click="handleEditorClick"
+      />
     </div>
   </div>
 </template>
@@ -662,6 +928,11 @@ defineExpose({
   box-sizing: border-box;
   background: var(--vellum-bg, transparent);
   color: var(--vellum-ink, #1d1d1f);
+  transition: padding-top 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vellum-editor-shell.has-floating-toolbar {
+  padding-top: 72px;
 }
 
 .vellum-editor-inner {
@@ -838,6 +1109,19 @@ defineExpose({
 
 .vellum-bubble-btn:active {
   transform: scale(0.93);
+}
+
+.vellum-bubble-open-link {
+  width: auto;
+  gap: 3px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--vellum-accent, #0066cc);
+}
+
+:global([data-resolved-theme="dark"]) .vellum-bubble-open-link {
+  color: var(--vellum-accent, #2997ff);
 }
 
 .vellum-bubble-btn.is-active,
