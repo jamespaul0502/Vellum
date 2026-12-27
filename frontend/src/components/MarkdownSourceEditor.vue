@@ -756,7 +756,6 @@ function buildLayoutExtension(centered: boolean, toolbarOpen: boolean): Extensio
       boxSizing: 'border-box',
     },
     '.cm-gutters': {
-      paddingTop: topPadding,
       paddingLeft: '8px',
     },
   });

@@ -826,6 +826,8 @@ export async function hydrateLazyMedia(
         mermaid.initialize({
           startOnLoad: false,
           securityLevel: 'strict',
+          htmlLabels: false,
+          flowchart: { htmlLabels: false },
           theme: theme === 'dark' ? 'dark' : 'default',
           fontFamily:
             '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei UI", sans-serif',

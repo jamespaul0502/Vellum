@@ -287,9 +287,9 @@ onBeforeUnmount(() => {
             @mousedown.prevent
             @click="togglePopover('insert')"
           >
-            <Plus :size="13.5" :stroke-width="2" />
+            <Plus :size="13.5" :stroke-width="2" class="shrink-0" />
             <span>插入</span>
-            <ChevronDown :size="11.5" :stroke-width="2" class="opacity-70" />
+            <ChevronDown :size="11.5" :stroke-width="2" class="shrink-0 opacity-70" />
           </button>
 
           <Transition name="vellum-tb-pop">
@@ -465,6 +465,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .vellum-edit-toolbar {
+  width: max-content;
   box-shadow:
     var(--vellum-glass-shadow),
     inset 0 1px 0 rgba(255, 255, 255, 0.52);
@@ -481,6 +482,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   height: 28px;
   min-width: 28px;
   padding: 0 6px;
