@@ -1,15 +1,26 @@
-# Vellum
+<div align="center">
+  <img src="./src-tauri/icons/128x128@2x.png" alt="Vellum Logo" width="104" height="104" />
 
-**简体中文** | [English](./README.en.md)
+  <h1>Vellum</h1>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white)](https://v2.tauri.app/)
-[![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
-[![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)](#)
+  <p>
+    <strong>轻量、极简、秒开的 Windows 桌面 Markdown 阅读与编辑器</strong><br />
+    基于 Tauri v2 · Rust · Vue 3 · TypeScript 构建，默认锁定阅读态，集 CodeMirror 6 源码编辑与类 Typora WYSIWYG 于一体
+  </p>
 
-**Vellum** 是一款基于 **Tauri v2 + Vue 3 + TypeScript + Tailwind CSS v4** 构建的 Windows 轻量、秒开桌面 Markdown 阅读与编辑客户端。
+  <p>
+    <strong>简体中文</strong> · <a href="./README.en.md">English</a>
+  </p>
 
-它采用 Apple 极简克制设计语言（无原生菜单栏 + 自定义 Liquid Glass 毛玻璃集成顶栏），默认以**锁定阅读态**极速打开本地 `.md` 文档防止误改，并在需要时按 `Ctrl+E` 按需懒加载 **CodeMirror 6 源码编辑器**或**类 Typora 所见即所得（WYSIWYG）编辑器**，按 `Ctrl+Shift+E` 随时在双编辑模式之间无缝切换。
+  <p>
+    <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20(x64)-0078D6?style=flat-square" alt="Platform: Windows 10/11 (x64)" />
+    <a href="https://v2.tauri.app/"><img src="https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white" alt="Tauri v2" /></a>
+    <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021" /></a>
+    <a href="https://vuejs.org/"><img src="https://img.shields.io/badge/Vue-3.5-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue 3.5" /></a>
+    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.7" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-brightgreen?style=flat-square" alt="License: MIT" /></a>
+  </p>
+</div>
 
 ---
 

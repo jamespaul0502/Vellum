@@ -1,15 +1,26 @@
-# Vellum
+<div align="center">
+  <img src="./src-tauri/icons/128x128@2x.png" alt="Vellum Logo" width="104" height="104" />
 
-[简体中文](./README.md) | **English**
+  <h1>Vellum</h1>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white)](https://v2.tauri.app/)
-[![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
-[![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)](#)
+  <p>
+    <strong>Lightweight, Minimalist, Fast-Startup Windows Markdown Reader &amp; Editor</strong><br />
+    Built with Tauri v2 · Rust · Vue 3 · TypeScript — read-locked by default, uniting CodeMirror 6 source mode &amp; Typora-like WYSIWYG
+  </p>
 
-**Vellum** is a lightweight, fast-startup Windows desktop Markdown reader and editor built with **Tauri v2 + Vue 3 + TypeScript + Tailwind CSS v4**.
+  <p>
+    <a href="./README.md">简体中文</a> · <strong>English</strong>
+  </p>
 
-Designed with an Apple-inspired minimalist aesthetic (frameless window with a custom Liquid Glass title bar and no native menu clutter), Vellum opens local `.md` files instantly in a **read-locked mode** to prevent accidental edits. Whenever you need to write, press `Ctrl+E` to lazy-load either the **CodeMirror 6 Source Editor** or the **Typora-like WYSIWYG Editor**, and press `Ctrl+Shift+E` anytime to switch seamlessly between both editing modes.
+  <p>
+    <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20(x64)-0078D6?style=flat-square" alt="Platform: Windows 10/11 (x64)" />
+    <a href="https://v2.tauri.app/"><img src="https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white" alt="Tauri v2" /></a>
+    <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust&logoColor=white" alt="Rust 2021" /></a>
+    <a href="https://vuejs.org/"><img src="https://img.shields.io/badge/Vue-3.5-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue 3.5" /></a>
+    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.7" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-brightgreen?style=flat-square" alt="License: MIT" /></a>
+  </p>
+</div>
 
 ---
 
