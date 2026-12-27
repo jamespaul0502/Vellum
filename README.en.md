@@ -24,6 +24,33 @@
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/reader-light.png" alt="Light Read-Locked Mode" width="100%" /><br />
+      <sub><strong>Light Read-Locked Mode</strong> · Liquid Glass title bar, file tree, Frontmatter, Callout &amp; GFM tables</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/reader-dark.png" alt="Dark Reader Mode with TOC, Code, KaTeX and Mermaid" width="100%" /><br />
+      <sub><strong>Dark Reader Mode</strong> · TOC outline, syntax highlighting, KaTeX math &amp; Mermaid diagrams</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/editor-source.png" alt="CodeMirror 6 Source Editor" width="100%" /><br />
+      <sub><strong>CodeMirror 6 Source Mode</strong> · Floating toolbar, syntax highlighting, minimap &amp; status bar</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/editor-wysiwyg-sepia.png" alt="Sepia Theme and WYSIWYG Editor" width="100%" /><br />
+      <sub><strong>Sepia Theme · WYSIWYG Mode</strong> · Typora-like live editing &amp; lossless Frontmatter card</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Key Features
 
 - **Instant Startup & Read-Locked by Default**
@@ -76,6 +103,7 @@ vellum/
 ├── LICENSE                           # MIT License
 ├── README.md                         # Simplified Chinese documentation
 ├── README.en.md                      # English documentation
+├── docs/screenshots/                 # README UI preview screenshots
 ├── build-installer.bat               # Double-click entry to build Windows installer
 ├── release/                          # Output directory for packaged Windows .exe installers
 ├── scripts/

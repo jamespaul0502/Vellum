@@ -24,6 +24,33 @@
 
 ---
 
+## 界面预览
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/reader-light.png" alt="浅色锁定阅读模式" width="100%" /><br />
+      <sub><strong>浅色锁定阅读模式</strong> · 毛玻璃顶栏、文件树、Frontmatter、Callout 与 GFM 表格</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/reader-dark.png" alt="深色阅读模式：大纲、代码块、KaTeX 与 Mermaid" width="100%" /><br />
+      <sub><strong>深色阅读模式</strong> · 章节大纲（TOC）、代码高亮、KaTeX 公式与 Mermaid 流程图</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/editor-source.png" alt="CodeMirror 6 源码编辑模式" width="100%" /><br />
+      <sub><strong>CodeMirror 6 源码编辑</strong> · 悬浮工具栏、语法高亮、右侧小地图与状态栏</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/editor-wysiwyg-sepia.png" alt="护眼羊皮纸主题与 WYSIWYG 富文本编辑" width="100%" /><br />
+      <sub><strong>护眼羊皮纸主题 · WYSIWYG 编辑</strong> · 类 Typora 即时排版与 Frontmatter 保护</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## 核心特性
 
 - **极速秒开 & 默认锁定阅读态**
@@ -76,6 +103,7 @@ vellum/
 ├── LICENSE                           # MIT 开源协议
 ├── README.md                         # 简体中文说明文档
 ├── README.en.md                      # 英文说明文档
+├── docs/screenshots/                 # README 界面预览截图
 ├── build-installer.bat               # 双击一键打包 Windows 安装程序入口
 ├── release/                          # 打包输出的 Windows .exe 安装程序目录
 ├── scripts/
