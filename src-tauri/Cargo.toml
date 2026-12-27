@@ -1,8 +1,9 @@
 [package]
 name = "vellum"
 version = "1.0.0"
-description = "Vellum - Lightweight Markdown desktop reader and WYSIWYG editor"
+description = "Vellum - Lightweight Markdown desktop reader and dual-mode editor"
 authors = ["Vellum"]
+license = "MIT"
 edition = "2021"
 
 [lib]

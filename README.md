@@ -1,16 +1,23 @@
 # Vellum
 
+**简体中文** | [English](./README.en.md)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white)](https://v2.tauri.app/)
+[![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
+[![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)](#)
+
 **Vellum** 是一款基于 **Tauri v2 + Vue 3 + TypeScript + Tailwind CSS v4** 构建的 Windows 轻量、秒开桌面 Markdown 阅读与编辑客户端。
 
-它采用 Apple 极简克制设计语言（无原生菜单栏 + 自定义 Liquid Glass 毛玻璃集成顶栏），默认以**锁定阅读态**极速打开本地 `.md` 文档防止误改，并在需要时按 `Ctrl+E` 按需懒加载**类 Typora 所见即所得（WYSIWYG）即时渲染编辑器**。
+它采用 Apple 极简克制设计语言（无原生菜单栏 + 自定义 Liquid Glass 毛玻璃集成顶栏），默认以**锁定阅读态**极速打开本地 `.md` 文档防止误改，并在需要时按 `Ctrl+E` 按需懒加载 **CodeMirror 6 源码编辑器**或**类 Typora 所见即所得（WYSIWYG）编辑器**，按 `Ctrl+Shift+E` 随时在双编辑模式之间无缝切换。
 
 ---
 
 ## 核心特性
 
 - **极速秒开 & 默认锁定阅读态**
-  - 冷启动仅加载高速 `markdown-it` 阅读渲染管线；**KaTeX**、**Mermaid** 与 **Tiptap WYSIWYG 编辑器**全部按需动态懒加载，避免不必要的主包开销。
-  - 默认只读防误改，支持一键或 `Ctrl+E` 切换至类 Typora 即时渲染编辑。
+  - 冷启动仅加载高速 `markdown-it` 阅读渲染管线；**KaTeX**、**Mermaid**、**CodeMirror 6** 与 **Tiptap WYSIWYG 编辑器**全部按需动态懒加载，避免不必要的主包开销。
+  - 默认只读防误改，支持一键或 `Ctrl+E` 进入编辑，并可在设置中指定默认编辑视图（源码 / 富文本），或随时按 `Ctrl+Shift+E` 切换。
 - **Apple 极简视觉与 4 套主题**
   - 无原生菜单栏与标题栏，自定义 Liquid Glass 集成顶栏（支持拖拽移动、双击最大化、多标签页与常用排版操作）。
   - 内置 **跟随系统（System）**、**浅色（Light）**、**深色（Dark）**、**护眼羊皮纸（Sepia）** 四套主题，支持字号、行高、正文最大宽度与字体族调节及专注阅读模式（`F11`）。
@@ -19,8 +26,9 @@
   - 代码块自动语法高亮（`highlight.js`）、行号、语言角标与一键复制。
   - 按需渲染 LaTeX 数学公式（KaTeX）与 Mermaid 图表（自动适配明暗主题）。
   - 本地相对路径图片安全加载（Tauri Asset Protocol）、内置可缩放平移图片灯箱、相对 `.md` 链接内部跳转、`DOMPurify` XSS 净化。
-- **类 Typora WYSIWYG 编辑与无损保存**
-  - 基于 Tiptap v2 + `tiptap-markdown`，支持即时输入转换（标题、列表、任务复选框、代码块、表格等）与浮动选区格式气泡工具条。
+- **双模式编辑（CodeMirror 6 源码 + 类 Typora WYSIWYG）与无损保存**
+  - **CodeMirror 6 源码模式**：支持 Markdown 语法高亮、行号、软换行、居中排版、代码小地图（Minimap）、底部状态栏、查找与替换（`Ctrl+H`）、`/` 斜杠命令菜单、悬浮快捷格式工具栏、Markdown 表格自动对齐、16 种快捷结构模板（表格、代码块、Callout、Mermaid、公式、Frontmatter、折叠详情等）以及内联链接检测跳转。
+  - **类 Typora WYSIWYG 模式**：基于 Tiptap v2 + `tiptap-markdown`，支持即时输入转换（标题、列表、任务复选框、代码块、表格等）与浮动选区格式气泡工具条。
   - 独立保护 YAML Frontmatter（折叠可编辑，保存时原样无损拼回头部，兼容 LF / CRLF）。
   - Rust 后端采用**同目录临时文件 + 原子替换**写盘，防止异常中断损坏原文件。
 - **多标签页、大纲与实时热重载**
@@ -44,6 +52,7 @@
 | 前端框架 | Vue 3 (`<script setup>`), TypeScript 5, Vite 6, Tailwind CSS v4 |
 | 阅读引擎 | `markdown-it`, `markdown-it-footnote`, `markdown-it-task-lists`, `markdown-it-anchor`, `highlight.js`, `dompurify`, `katex` (lazy), `mermaid` (lazy) |
 | WYSIWYG 编辑 | `@tiptap/vue-3`, `@tiptap/starter-kit`, `@tiptap/extension-table`, `@tiptap/extension-task-list`, `@tiptap/extension-link`, `@tiptap/extension-image`, `tiptap-markdown` (lazy) |
+| 源码编辑 | CodeMirror 6 (`@codemirror/view`, `@codemirror/state`, `@codemirror/lang-markdown`, `@codemirror/language-data`, `@codemirror/search`, `@codemirror/autocomplete`, `@lezer/highlight`) (lazy) |
 | 图标与工具 | `lucide-vue-next`, `@vueuse/core`, `motion-v` |
 | 测试 | Vitest, `@vue/test-utils`, `jsdom`, Rust `cargo test` |
 
@@ -52,7 +61,10 @@
 ## 目录结构
 
 ```text
-D:\Project\vellum
+vellum/
+├── LICENSE                           # MIT 开源协议
+├── README.md                         # 简体中文说明文档
+├── README.en.md                      # 英文说明文档
 ├── build-installer.bat               # 双击一键打包 Windows 安装程序入口
 ├── release/                          # 打包输出的 Windows .exe 安装程序目录
 ├── scripts/
@@ -64,7 +76,7 @@ D:\Project\vellum
 │   ├── pnpm-workspace.yaml           # pnpm allowBuilds 配置
 │   ├── index.html                    # 前端入口 HTML
 │   ├── tsconfig.json                 # TypeScript 编译配置
-│   ├── vite.config.ts                # Vite 构建与异步分包配置 (katex / mermaid / tiptap)
+│   ├── vite.config.ts                # Vite 构建配置
 │   ├── vitest.config.ts              # Vitest 单元测试配置
 │   ├── src/
 │   │   ├── main.ts                   # Vue 入口
@@ -78,7 +90,8 @@ D:\Project\vellum
 │   │   │   ├── markdownRenderer.ts   # 高速 Markdown 渲染、Frontmatter/Callout/TOC 与懒加载水合
 │   │   │   └── exporter.ts           # 独立 HTML 打包导出与打印/PDF 触发
 │   │   ├── utils/
-│   │   │   └── frontmatter.ts        # YAML Frontmatter 无损分离/拼回工具
+│   │   │   ├── frontmatter.ts        # YAML Frontmatter 无损分离/拼回工具
+│   │   │   └── markdownTemplates.ts  # 16 种 Markdown 快捷模板与表格对齐工具
 │   │   ├── composables/
 │   │   │   ├── useSettings.ts        # 主题与排版设置持久化与 CSS 变量同步
 │   │   │   ├── useTabs.ts            # 多标签页、文件树、热重载与关闭守卫状态机
@@ -88,16 +101,24 @@ D:\Project\vellum
 │   │       ├── Sidebar.vue           # TOC 大纲与目录文件树双视图边栏
 │   │       ├── MarkdownReader.vue    # 阅读视图、进度条、Frontmatter 卡片与交互
 │   │       ├── MarkdownEditor.vue    # 按需懒加载 Tiptap WYSIWYG 编辑器
+│   │       ├── MarkdownSourceEditor.vue # 按需懒加载 CodeMirror 6 源码编辑器
+│   │       ├── EditFloatingToolbar.vue  # 可折叠悬浮编辑格式与模板工具栏
+│   │       ├── SlashCommandMenu.vue  # 源码编辑器 `/` 斜杠命令插入菜单
+│   │       ├── SourceFindReplaceBar.vue # 源码模式查找与替换工具条
+│   │       ├── SourceMinimap.vue     # 源码右侧缩略小地图
+│   │       ├── SourceStatusBar.vue   # 源码底部光标行列、字数与模式状态栏
 │   │       ├── ContextMenu.vue       # 应用内毛玻璃右键菜单组件
 │   │       ├── ImageLightbox.vue     # 图片缩放/平移灯箱
 │   │       ├── FindBar.vue           # Ctrl+F 文档内实时搜索条
 │   │       ├── EmptyState.vue        # 空状态欢迎页与最近打开列表
-│   │       ├── SettingsModal.vue     # 外观排版与 Windows 系统集成设置面板
+│   │       ├── SettingsModal.vue     # 外观排版、编辑偏好与 Windows 系统集成设置面板
 │   │       ├── UnsavedModal.vue      # 未保存文档关闭确认弹窗
 │   │       └── ExternalChangeBanner.vue # 外部文件冲突非阻塞提示条
 │   └── tests/
 │       ├── markdownRenderer.spec.ts  # 阅读渲染、GFM/Callout/XSS/TOC/懒加载单测
 │       ├── editorRoundtrip.spec.ts   # Frontmatter 与 WYSIWYG 往返序列化单测
+│       ├── sourceEditor.spec.ts      # CodeMirror 6 源码编辑器与链接解析单测
+│       ├── markdownTemplates.spec.ts # Markdown 快捷模板与表格对齐单测
 │       ├── contextMenu.spec.ts       # 右键菜单边界定位与 6 场景组装单测
 │       └── tabs.spec.ts              # 多标签页去重、脏状态、热重载与冲突单测
 └── src-tauri/
@@ -156,7 +177,7 @@ pnpm --dir frontend dev
 ```
 
 打包完成后，安装程序输出位于：
-- Windows `.exe` 安装程序：`D:\Project\vellum\release\Vellum_<version>_x64-setup.exe`
+- Windows `.exe` 安装程序：`release/Vellum_<version>_x64-setup.exe`
 - 底层原始构建目录：`src-tauri/target/release/vellum.exe` 与 `src-tauri/target/release/bundle/nsis/`
 
 安装程序已内置 **自动覆盖安装钩子**（`src-tauri/windows/hooks.nsh`）：
@@ -194,9 +215,13 @@ Vellum 的所有 Windows 集成均写入**当前用户级注册表**（`HKCU\Sof
 | :--- | :--- |
 | `Ctrl+O` | 打开 Markdown 文件 |
 | `Ctrl+Shift+O` | 打开文件夹目录树 |
-| `Ctrl+E` | 切换阅读态 / WYSIWYG 编辑态 |
+| `Ctrl+E` | 切换阅读态 / 编辑态 |
+| `Ctrl+Shift+E` | 在源码编辑与 WYSIWYG 富文本编辑之间切换 |
 | `Ctrl+S` | 保存当前文档（原子写盘） |
 | `Ctrl+F` | 文档内搜索与高亮跳转 |
+| `Ctrl+H` | 源码模式查找与替换 |
+| `Ctrl+P` | 打印 / 另存为 PDF |
+| `Ctrl+R` | 重新加载当前文档 |
 | `Ctrl+W` | 关闭当前标签页（未保存时弹出确认） |
 | `Ctrl+\` | 展开 / 收起左侧边栏 |
 | `Ctrl+,` | 打开设置面板 |
@@ -220,3 +245,9 @@ pnpm --dir frontend build
 # 运行 Rust 后端单元测试（通过 MSVC 包装脚本）
 .\scripts\tauri-with-msvc.ps1 cargo test --manifest-path src-tauri/Cargo.toml
 ```
+
+---
+
+## 开源协议
+
+本项目基于 [MIT License](./LICENSE) 开源。
